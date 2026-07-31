@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Painel Comercial — FisioCare</title>
+<style>
+:root{
+  --bg:#12181A;
+  --surface:#1A2325;
+  --surface-alt:#212C2E;
+  --ink:#ECEBE2;
+  --ink-soft:#98A5A0;
+  --teal:#4FAE97;
+  --teal-dark:#B7E4D6;
+  --teal-deep:#1E5347;
+  --teal-tint:rgba(79,174,151,.16);
+  --amber:#E3A85E;
+  --amber-tint:rgba(227,168,94,.16);
+  --danger:#E28A93;
+  --danger-tint:rgba(226,138,147,.16);
+  --success:#7FCBA4;
+  --border:#2B3638;
+  --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 26px -10px rgba(0,0,0,.55);
+}
+*{box-sizing:border-box;}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;
+  font-size:14px;
+  line-height:1.45;
+}
+h1,h2,h3{
+  font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;
+  font-weight:600;
+  margin:0;
+  color:var(--teal-dark);
+  letter-spacing:.2px;
+}
+.app{max-width:1240px;margin:0 auto;padding:28px 24px 60px;}
+.header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:22px;flex-wrap:wrap;}
+.header .eyebrow{text-transform:uppercase;letter-spacing:1.8px;font-size:11px;color:var(--amber);font-weight:700;margin-bottom:4px;}
+.header h1{font-size:26px;}
+.header .sub{color:var(--ink-soft);font-size:13px;margin-top:4px;}
+.save-indicator{font-size:11px;color:var(--ink-soft);opacity:0;transition:opacity .4s;}
+.save-indicator.show{opacity:1;}
+.save-indicator.error{color:var(--danger);opacity:1;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--border);margin-bottom:22px;flex-wrap:wrap;}
+.tab-btn{appearance:none;border:none;background:transparent;cursor:pointer;padding:10px 16px;font-size:13.5px;font-weight:600;color:var(--ink-soft);border-bottom:2px solid transparent;margin-bottom:-1px;font-family:inherit;}
+.tab-btn:hover{color:var(--teal-dark);}
+.tab-btn.active{color:var(--teal-dark);border-bottom-color:var(--teal);}
+.tab-panel{display:none;}
+.tab-panel.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:22px;align-items:center;background:var(--surface);border:1px solid var(--border);padding:12px 14px;border-radius:10px;box-shadow:var(--shadow);}
+.filters label{font-size:11px;color:var(--ink-soft);text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:3px;}
+.filters select{border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface-alt);font-family:inherit;font-size:13px;color:var(--ink);min-width:150px;}
+.filters .reset-btn{margin-left:auto;}
+button{cursor:pointer;font-family:inherit;}
+.btn{border:1px solid var(--teal);background:var(--teal);color:#fff;padding:7px 14px;border-radius:7px;font-size:13px;font-weight:600;}
+.btn:hover{background:var(--teal-deep);border-color:var(--teal-deep);}
+.btn.ghost{background:transparent;color:var(--teal-dark);border:1px solid var(--border);}
+.btn.ghost:hover{border-color:var(--teal);}
+.btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger-tint);}
+.btn.danger:hover{background:var(--danger-tint);}
+.btn.small{padding:4px 9px;font-size:12px;}
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:26px;}
+@media(max-width:900px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow);}
+.kpi .label{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--ink-soft);margin-bottom:6px;}
+.kpi .value{font-family:Georgia,serif;font-size:22px;color:var(--teal-dark);font-weight:700;}
+.kpi .foot{font-size:11.5px;margin-top:5px;color:var(--ink-soft);}
+.kpi .foot.good{color:var(--success);}
+.kpi .foot.warn{color:var(--amber);}
+.kpi .foot.bad{color:var(--danger);}
+.section{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px 22px;margin-bottom:22px;box-shadow:var(--shadow);}
+.section h2{font-size:16px;margin-bottom:2px;}
+.section .desc{color:var(--ink-soft);font-size:12.5px;margin-bottom:16px;}
+.funnel{display:flex;flex-direction:column;gap:8px;}
+.funnel-row{display:grid;grid-template-columns:130px 1fr 150px;align-items:center;gap:10px;}
+.funnel-row .stage-label{font-size:12.5px;font-weight:600;color:var(--ink);}
+.funnel-bar-track{background:var(--surface-alt);border-radius:6px;height:26px;position:relative;overflow:hidden;}
+.funnel-bar-fill{height:100%;background:linear-gradient(90deg,var(--teal-deep),var(--teal));border-radius:6px 0 0 6px;transition:width .4s ease;}
+.funnel-row .nums{font-size:12px;color:var(--ink-soft);text-align:right;white-space:nowrap;}
+.funnel-row .nums b{color:var(--ink);font-size:13px;}
+.cols-2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:860px){.cols-2{grid-template-columns:1fr;}}
+.bar-list{display:flex;flex-direction:column;gap:7px;}
+.bar-list .row{display:grid;grid-template-columns:130px 1fr 46px;align-items:center;gap:8px;font-size:12.5px;}
+.bar-list .row .lbl{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bar-list .track{background:var(--surface-alt);border-radius:5px;height:14px;}
+.bar-list .fill{height:100%;border-radius:5px;background:var(--amber);}
+.bar-list .fill.teal{background:var(--teal);}
+.bar-list .n{text-align:right;color:var(--ink-soft);}
+.quality-legend{display:flex;flex-direction:column;gap:10px;}
+.qrow{display:flex;align-items:center;gap:10px;}
+.qdot{width:11px;height:11px;border-radius:50%;flex-shrink:0;}
+.qrow .lbl{font-size:12.5px;width:120px;color:var(--ink);}
+.qrow .track{flex:1;background:var(--surface-alt);border-radius:5px;height:12px;}
+.qrow .fill{height:100%;border-radius:5px;}
+.qrow .pct{font-size:12.5px;font-weight:600;width:44px;text-align:right;}
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;background:var(--surface-alt);position:sticky;top:0;}
+td{padding:5px 8px;border-bottom:1px solid var(--border);vertical-align:middle;}
+tr:hover td{background:var(--teal-tint);}
+.table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px;max-height:520px;overflow-y:auto;}
+td input,td select{border:1px solid transparent;background:transparent;font-family:inherit;font-size:12.5px;color:var(--ink);padding:4px 5px;border-radius:5px;width:100%;min-width:90px;}
+td input:hover,td select:hover{border-color:var(--border);}
+td input:focus,td select:focus{border-color:var(--teal);outline:none;background:#26302F;}
+td.num input{text-align:right;}
+.del-btn{border:none;background:transparent;color:var(--danger);font-size:15px;padding:2px 6px;border-radius:5px;}
+.del-btn:hover{background:var(--danger-tint);}
+.toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:10px;}
+.toolbar .hint{font-size:12px;color:var(--ink-soft);}
+.config-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+@media(max-width:860px){.config-grid{grid-template-columns:1fr;}}
+.config-field label{font-size:12px;font-weight:700;color:var(--teal-dark);display:block;margin-bottom:5px;}
+.config-field .hint{font-size:11.5px;color:var(--ink-soft);margin-bottom:6px;}
+.config-field textarea, .config-field input[type=number]{width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-family:inherit;font-size:13px;background:var(--surface-alt);resize:vertical;}
+.config-field textarea{min-height:90px;}
+.config-field{margin-bottom:18px;}
+.empty-note{color:var(--ink-soft);font-size:12.5px;padding:10px 2px;}
+.evo-row{display:grid;grid-template-columns:80px 1fr 60px;align-items:center;gap:10px;font-size:12px;margin-bottom:10px;}
+.evo-week{color:var(--ink-soft);}
+.evo-bars{display:flex;flex-direction:column;gap:3px;}
+.evo-bar-line{display:flex;align-items:center;gap:6px;}
+.evo-bar-track{flex:1;background:var(--surface-alt);border-radius:4px;height:10px;}
+.evo-bar-fill{height:100%;border-radius:4px;}
+.evo-bar-fill.leads{background:var(--teal);}
+.evo-bar-fill.vendas{background:var(--amber);}
+.evo-n{width:22px;text-align:right;color:var(--ink-soft);font-size:11px;}
+.evo-invest{text-align:right;color:var(--ink-soft);}
+.conn-banner{font-size:12px;padding:8px 12px;border-radius:8px;margin-bottom:16px;border:1px solid var(--border);}
+.conn-banner.error{color:var(--danger);border-color:var(--danger);}
+</style>
+</head>
+<body>
+<div id="lockScreen" style="position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:14px;">
+  <div style="font-family:Georgia,serif;color:var(--teal-dark);font-size:20px;">Painel Comercial — FisioCare</div>
+  <div style="color:var(--ink-soft);font-size:13px;">Digite a senha de acesso</div>
+  <form id="lockForm" style="display:flex;gap:8px;">
+    <input type="password" id="lockInput" autofocus style="border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);border-radius:7px;padding:8px 10px;font-size:14px;">
+    <button class="btn" type="submit">Entrar</button>
+  </form>
+  <div id="lockError" style="color:var(--danger);font-size:12.5px;height:16px;"></div>
+</div>
+<div class="app" id="appRoot" style="display:none;">
+
+  <div class="header">
+    <div>
+      <div class="eyebrow">Tráfego · Atendimento · Vendas</div>
+      <h1>Painel Comercial — FisioCare</h1>
+      <div class="sub">Santo Ângelo/RS · acompanhamento de leads, investimento em anúncios e conversão em vendas</div>
+      <div class="sub" style="color:var(--amber);font-weight:600;">⚠ Dados armazenados no Supabase — visíveis e editáveis por qualquer pessoa com acesso a este link</div>
+    </div>
+    <div class="save-indicator" id="saveIndicator">alterações salvas</div>
+  </div>
+
+  <div id="connBanner"></div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
+    <button class="tab-btn" data-tab="leads">Base de Leads</button>
+    <button class="tab-btn" data-tab="invest">Investimentos</button>
+    <button class="tab-btn" data-tab="config">Configurações</button>
+    <button class="tab-btn" data-tab="clientes">Clientes</button>
+  </div>
+
+  <div class="tab-panel active" id="panel-dashboard">
+    <div class="filters">
+      <div><label>Mês</label><select id="fMes"></select></div>
+      <div><label>Procedimento</label><select id="fProcedimento"></select></div>
+      <div><label>Campanha</label><select id="fCampanha"></select></div>
+      <div><label>Responsável</label><select id="fResponsavel"></select></div>
+      <button class="btn ghost reset-btn" id="btnResetFiltros">Limpar filtros</button>
+    </div>
+    <div class="kpi-grid" id="kpiGrid"></div>
+    <div class="section">
+      <h2>Funil comercial</h2>
+      <div class="desc">Leads recebidos → respondidos → qualificados → agendados → comparecimentos → vendas (leads inválidos/duplicados não entram no funil)</div>
+      <div class="funnel" id="funnelBox"></div>
+    </div>
+    <div class="cols-2">
+      <div class="section">
+        <h2>Qualidade dos leads</h2>
+        <div class="desc">Classificação A / B / C / Inválido sobre o total de leads do período</div>
+        <div class="quality-legend" id="qualityBox"></div>
+      </div>
+      <div class="section">
+        <h2>Motivos de perda</h2>
+        <div class="desc">Frequência dos motivos registrados em leads perdidos ou sem comparecimento</div>
+        <div class="bar-list" id="lossBox"></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>Performance por criativo</h2>
+      <div class="desc">Cruza investimento por criativo com os leads e vendas gerados por ele — evita decidir só pelo CPL</div>
+      <div class="table-wrap">
+        <table id="creativeTable">
+          <thead><tr><th>Criativo</th><th>Investimento</th><th>Leads</th><th>CPL</th><th>Leads A/B</th><th>Agendamentos</th><th>Vendas</th><th>Faturamento</th><th>ROAS</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="section">
+      <h2>Evolução semanal</h2>
+      <div class="desc">Últimas semanas com dados — leads, vendas e investimento, para enxergar tendência e não só a foto do período filtrado</div>
+      <div id="evolutionBox"></div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-leads">
+    <div class="section">
+      <div class="toolbar">
+        <div>
+          <h2>Base de Leads</h2>
+          <div class="desc">Preenchimento diário — uma linha por lead. Ao marcar "Venda realizada", os estágios anteriores do funil são contados automaticamente.</div>
+        </div>
+        <div><button class="btn" id="btnAddLead">+ Novo lead</button></div>
+      </div>
+      <div style="margin-bottom:12px;">
+        <input type="text" id="leadSearchInput" placeholder="Buscar por nome ou telefone…" style="width:100%;max-width:320px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+      </div>
+      <div class="table-wrap">
+        <table id="leadsTable">
+          <thead><tr><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-invest">
+    <div class="section">
+      <div class="toolbar">
+        <div>
+          <h2>Investimentos em anúncios</h2>
+          <div class="desc">Atualização semanal com dados do Gerenciador de Anúncios. CPM, CTR, CPC e CPL são calculados automaticamente.</div>
+        </div>
+        <div><button class="btn" id="btnAddInvest">+ Novo período</button></div>
+      </div>
+      <div class="table-wrap">
+        <table id="investTable">
+          <thead><tr><th>Início</th><th>Fim</th><th>Plataforma</th><th>Campanha</th><th>Conjunto</th><th>Criativo</th><th>Investimento</th><th>Impressões</th><th>Cliques</th><th>Leads plataf.</th><th>CPM</th><th>CTR</th><th>CPC</th><th></th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-config">
+    <div class="section">
+      <h2>Metas de faturamento por mês</h2>
+      <div class="desc">Defina uma meta específica para cada mês. Meses sem meta própria usam a meta padrão como referência.</div>
+      <div class="config-field" style="max-width:260px;">
+        <label>Meta padrão (R$)</label>
+        <div class="hint">Usada em meses sem meta individual definida abaixo.</div>
+        <input type="number" id="cfgMetaPadrao">
+      </div>
+      <div class="table-wrap" style="max-height:320px;">
+        <table id="metasTable"><thead><tr><th>Mês</th><th>Meta (R$)</th></tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="section">
+      <h2>Configurações</h2>
+      <div class="desc">Listas usadas nos menus suspensos das outras abas — um item por linha.</div>
+      <div class="config-grid">
+        <div>
+          <div class="config-field"><label>Procedimentos</label><textarea id="cfgProcedimentos"></textarea></div>
+          <div class="config-field"><label>Campanhas</label><textarea id="cfgCampanhas"></textarea></div>
+          <div class="config-field"><label>Criativos</label><textarea id="cfgCriativos"></textarea></div>
+        </div>
+        <div>
+          <div class="config-field"><label>Responsáveis pelo atendimento</label><textarea id="cfgResponsaveis"></textarea></div>
+          <div class="config-field"><label>Origens</label><textarea id="cfgOrigens"></textarea></div>
+          <div class="config-field"><label>Motivos de perda</label><textarea id="cfgMotivos"></textarea></div>
+          <div class="config-field">
+            <label>Backup dos dados</label>
+            <div class="hint">Baixe um arquivo com todos os leads, investimentos e configurações.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn ghost small" id="btnExportData">Exportar backup (.json)</button>
+              <button class="btn ghost small" id="btnImportData">Importar backup (.json)</button>
+              <input type="file" id="fileImportData" accept="application/json" style="display:none;">
+            </div>
+          </div>
+          <div class="config-field">
+            <label>Dados</label>
+            <div class="hint">Restaurar os dados de exemplo apaga leads e investimentos cadastrados no Supabase.</div>
+            <button class="btn danger" id="btnResetData">Restaurar exemplo / limpar dados</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-panel" id="panel-clientes">
+    <div class="section">
+      <h2>Clientes</h2>
+      <div class="desc">Agrupa por telefone os leads que já viraram venda ao menos uma vez — mostra o histórico de compras de cada cliente.</div>
+      <div style="margin-bottom:12px;">
+        <input type="text" id="clienteSearchInput" placeholder="Buscar por nome ou telefone…" style="width:100%;max-width:320px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+      </div>
+      <div class="table-wrap">
+        <table id="clientesTable">
+          <thead><tr><th>Nome</th><th>Telefone</th><th>Qtd. compras</th><th>Total gasto</th><th>Ticket médio</th><th>1ª compra</th><th>Última compra</th><th>Procedimentos</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ACCESS_PASSWORD = 'fisiocare2026';
+(function(){
+  const form = document.getElementById('lockForm');
+  const input = document.getElementById('lockInput');
+  const err = document.getElementById('lockError');
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    if(input.value === ACCESS_PASSWORD){
+      document.getElementById('lockScreen').style.display = 'none';
+      document.getElementById('appRoot').style.display = '';
+      startApp();
+    }else{
+      err.textContent = 'Senha incorreta.';
+      input.value = '';
+      input.focus();
+    }
+  });
+})();
+
+const SUPABASE_URL = 'https://utseayvrnuomyyyfauuj.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_nHR4XCIOBOUitqz3g8ADag_8g8jeWvp';
+const SB_TABLE = 'dashboard_data';
+
+async function sbGet(key){
+  const res = await fetch(SUPABASE_URL+'/rest/v1/'+SB_TABLE+'?key=eq.'+encodeURIComponent(key)+'&select=value', {
+    headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer '+SUPABASE_KEY }
+  });
+  if(!res.ok) throw new Error('Supabase GET '+res.status+': '+await res.text());
+  const rows = await res.json();
+  return rows.length ? rows[0].value : null;
+}
+async function sbSet(key, value){
+  const res = await fetch(SUPABASE_URL+'/rest/v1/'+SB_TABLE, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_KEY,
+      Authorization: 'Bearer '+SUPABASE_KEY,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates'
+    },
+    body: JSON.stringify([{key:key, value:value, updated_at:new Date().toISOString()}])
+  });
+  if(!res.ok) throw new Error('Supabase SET '+res.status+': '+await res.text());
+}
+
+const STATUS_LIST = ["Novo lead","Sem resposta","Em atendimento","Qualificado","Agendado","Compareceu","Venda realizada","Não compareceu","Perdido","Inválido ou duplicado"];
+const STAGE_MAP = {"Novo lead":0,"Sem resposta":0,"Em atendimento":1,"Qualificado":2,"Agendado":3,"Compareceu":4,"Venda realizada":5,"Não compareceu":3,"Perdido":1,"Inválido ou duplicado":-1};
+const QUALIDADE_LIST = ["A","B","C","Inválido"];
+const QUALIDADE_COLOR = {A:"#3D8361", B:"#C97A2B", C:"#B23A48", "Inválido":"#B7B2A2"};
+const PLATAFORMAS = ["Meta Ads","Google Ads","TikTok Ads","Outra"];
+
+const DEFAULT_CONFIG = {
+  meta_faturamento_padrao: 25000,
+  metas_por_mes: {},
+  procedimentos: ["Fisioterapia - Pacote 12","Fisioterapia - Pacote 18","Fisioterapia - Pacote 24","Pilates","Consulta Fisioterapia"],
+  campanhas: ["Pilates Julho","Fisioterapia Julho"],
+  criativos: ["Massagem nos pés","Atendimento Domicilio","Massagem nos pés - Fernando","Vídeo da Clínica","Tendão de aquiles"],
+  responsaveis: ["Paulo","Ana","Gabriela"],
+  origens: ["Instagram","Facebook","Google","Indicação","WhatsApp"],
+  motivos_perda: ["Não respondeu","Achou caro","Sem disponibilidade","Não possui interesse agora","Apenas queria informações","Fora da região","Sem perfil para o tratamento","Escolheu outra clínica","Não compareceu","Não houve acompanhamento","Outro"]
+};
+
+function seedLeads(){
+  return [
+    {id:uid(), data_entrada:"2026-07-30", nome:"", telefone:"55 9701-1369", procedimento:"Consulta Fisioterapia", origem:"Instagram", campanha:"Fisioterapia Julho", criativo:"Tendão de aquiles", status:"Novo lead", qualidade:"Inválido", data_agendamento:"", valor_venda:"", motivo_perda:"", responsavel:""},
+    {id:uid(), data_entrada:"2026-07-30", nome:"", telefone:"55 9999-0033", procedimento:"Consulta Fisioterapia", origem:"Facebook", campanha:"Fisioterapia Julho", criativo:"Massagem nos pés - Fernando", status:"Novo lead", qualidade:"Inválido", data_agendamento:"", valor_venda:"", motivo_perda:"", responsavel:""},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Rosane Oliveira", telefone:"55 8464-0985", procedimento:"Consulta Fisioterapia", origem:"Instagram", campanha:"Fisioterapia Julho", criativo:"Massagem nos pés", status:"Novo lead", qualidade:"Inválido", data_agendamento:"", valor_venda:"", motivo_perda:"", responsavel:""},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Maria", telefone:"55 9154-7302", procedimento:"Consulta Fisioterapia", origem:"Facebook", campanha:"Fisioterapia Julho", criativo:"Massagem nos pés - Fernando", status:"Novo lead", qualidade:"Inválido", data_agendamento:"", valor_venda:"", motivo_perda:"", responsavel:""},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Gelson", telefone:"55 9122-8264", procedimento:"Consulta Fisioterapia", origem:"Instagram", campanha:"Fisioterapia Julho", criativo:"Massagem nos pés", status:"Agendado", qualidade:"A", data_agendamento:"2026-07-29", valor_venda:"", motivo_perda:"", responsavel:"Paulo"},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Gilberto Silva", telefone:"55 9601-5005", procedimento:"Consulta Fisioterapia", origem:"Facebook", campanha:"Fisioterapia Julho", criativo:"Vídeo da Clínica", status:"Em atendimento", qualidade:"B", data_agendamento:"2026-07-29", valor_venda:"", motivo_perda:"", responsavel:"Paulo"},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Neldo", telefone:"55 8413-0031", procedimento:"Consulta Fisioterapia", origem:"Instagram", campanha:"Fisioterapia Julho", criativo:"Massagem nos pés", status:"Sem resposta", qualidade:"Inválido", data_agendamento:"2026-07-29", valor_venda:"", motivo_perda:"", responsavel:"Paulo"},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Adriana Lange", telefone:"55 8122-0376", procedimento:"Consulta Fisioterapia", origem:"Facebook", campanha:"Fisioterapia Julho", criativo:"Massagem nos pés", status:"Em atendimento", qualidade:"B", data_agendamento:"2026-07-29", valor_venda:"", motivo_perda:"", responsavel:"Ana"},
+    {id:uid(), data_entrada:"2026-07-29", nome:"Denise Aparecida", telefone:"55 9612-4765", procedimento:"Consulta Fisioterapia", origem:"Facebook", campanha:"Fisioterapia Julho", criativo:"Atendimento Domicilio", status:"Agendado", qualidade:"A", data_agendamento:"2026-07-29", valor_venda:0, motivo_perda:"", responsavel:"Ana"}
+  ];
+}
+function seedInvest(){
+  return [
+    {id:uid(), inicio:"2026-07-29", fim:"2026-07-31", plataforma:"Meta Ads", campanha:"Fisioterapia Julho", conjunto:"Mulheres Santo Ângelo", criativo:"", investimento:89, impressoes:0, cliques:0, leads_plataforma:10}
+  ];
+}
+
+function uid(){ return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8); }
+function waDigits(phone){
+  let d = (phone||'').replace(/\D/g,'');
+  if(d.length<=11) d = '55'+d; // assume BR number without country code
+  return d;
+}
+function normalizePhone(phone){ return (phone||'').replace(/\D/g,''); }
+function fmtMoney(v){ v=Number(v)||0; return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}); }
+function fmtNum(v,d){ d=d||0; v=Number(v)||0; return v.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d}); }
+function fmtPct(v){ if(!isFinite(v)) return '—'; return v.toFixed(1).replace('.',',')+'%'; }
+function monthOf(dateStr){ return (dateStr||'').slice(0,7); }
+function monthLabel(m){
+  if(!m) return m;
+  const parts=m.split('-'); const y=parts[0]; const mo=parts[1];
+  const names=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  return names[parseInt(mo,10)-1]+"/"+y;
+}
+
+let leads = [];
+let invest = [];
+let config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+let filters = {mes:'', procedimento:'', campanha:'', responsavel:''};
+let saveTimer = null;
+
+async function loadAll(){
+  let ok = true, errMsg = '';
+  try{
+    const v = await sbGet('fisiocare-leads');
+    leads = v || seedLeads();
+  }catch(e){ leads = seedLeads(); ok=false; errMsg = e.message; }
+  try{
+    const v = await sbGet('fisiocare-invest');
+    invest = v || seedInvest();
+  }catch(e){ invest = seedInvest(); ok=false; errMsg = e.message; }
+  try{
+    const v = await sbGet('fisiocare-config');
+    config = v || JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  }catch(e){ config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)); ok=false; errMsg = e.message; }
+  if(!config.metas_por_mes) config.metas_por_mes = {};
+  if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
+  const banner = document.getElementById('connBanner');
+  if(ok){
+    banner.innerHTML = '';
+  }else{
+    banner.innerHTML = '<div class="conn-banner error">Não consegui conectar ao Supabase agora ('+errMsg+'). Mostrando dados padrão — nada foi salvo até a conexão voltar. Verifique a URL/chave e as políticas RLS da tabela.</div>';
+  }
+}
+
+function saveAll(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async ()=>{
+    try{
+      await sbSet('fisiocare-leads', leads);
+      await sbSet('fisiocare-invest', invest);
+      await sbSet('fisiocare-config', config);
+      flashSaved(true);
+    }catch(e){ console.error('storage error', e); flashSaved(false, e.message); }
+  }, 350);
+}
+function flashSaved(success, errMsg){
+  const el = document.getElementById('saveIndicator');
+  el.classList.remove('error');
+  if(success){
+    el.textContent = 'alterações salvas';
+    el.classList.add('show');
+  }else{
+    el.textContent = 'falha ao salvar: '+(errMsg||'erro desconhecido');
+    el.classList.add('show','error');
+  }
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(function(){ el.classList.remove('show'); }, success? 1200 : 4000);
+}
+
+document.querySelectorAll('.tab-btn').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab==='dashboard') renderDashboard();
+    if(btn.dataset.tab==='clientes') renderClientes();
+  });
+});
+
+function fillSelect(sel, options, allLabel){
+  const current = sel.value;
+  sel.innerHTML = '';
+  if(allLabel){
+    const o=document.createElement('option'); o.value=''; o.textContent=allLabel; sel.appendChild(o);
+  }
+  options.forEach(function(o){
+    const opt=document.createElement('option'); opt.value=o; opt.textContent=o; sel.appendChild(opt);
+  });
+  if(options.includes(current)||current==='') sel.value=current;
+}
+
+function getAllMonths(){
+  const yearsInData = Array.from(new Set([].concat(
+    leads.map(function(l){ return monthOf(l.data_entrada); }),
+    invest.map(function(i){ return monthOf(i.inicio); })
+  ).filter(Boolean).map(function(m){ return m.slice(0,4); })));
+  const currentYear = String(new Date().getFullYear());
+  const years = Array.from(new Set(yearsInData.concat([currentYear]))).sort();
+  const months = [];
+  years.forEach(function(y){ for(let mo=1; mo<=12; mo++){ months.push(y+'-'+String(mo).padStart(2,'0')); } });
+  return months;
+}
+function getMetaForMonth(m){
+  if(m && config.metas_por_mes && config.metas_por_mes[m]!==undefined && config.metas_por_mes[m]!==''){
+    return Number(config.metas_por_mes[m])||0;
+  }
+  return Number(config.meta_faturamento_padrao)||0;
+}
+function refreshFilterOptions(){
+  const months = getAllMonths();
+  fillSelect(document.getElementById('fMes'), months, 'Todos os meses');
+  document.getElementById('fMes').querySelectorAll('option').forEach(function(o){ if(o.value) o.textContent = monthLabel(o.value); });
+  fillSelect(document.getElementById('fProcedimento'), config.procedimentos, 'Todos os procedimentos');
+  fillSelect(document.getElementById('fCampanha'), config.campanhas, 'Todas as campanhas');
+  fillSelect(document.getElementById('fResponsavel'), config.responsaveis, 'Todos os responsáveis');
+  document.getElementById('fMes').value = filters.mes;
+  document.getElementById('fProcedimento').value = filters.procedimento;
+  document.getElementById('fCampanha').value = filters.campanha;
+  document.getElementById('fResponsavel').value = filters.responsavel;
+}
+['fMes','fProcedimento','fCampanha','fResponsavel'].forEach(function(id){
+  document.getElementById(id).addEventListener('change', function(e){
+    const map={fMes:'mes',fProcedimento:'procedimento',fCampanha:'campanha',fResponsavel:'responsavel'};
+    filters[map[id]] = e.target.value;
+    renderDashboard();
+  });
+});
+document.getElementById('btnResetFiltros').addEventListener('click', function(){
+  filters = {mes:'', procedimento:'', campanha:'', responsavel:''};
+  refreshFilterOptions();
+  renderDashboard();
+});
+
+function getFilteredLeads(){
+  return leads.filter(function(l){
+    if(filters.mes && monthOf(l.data_entrada)!==filters.mes) return false;
+    if(filters.procedimento && l.procedimento!==filters.procedimento) return false;
+    if(filters.campanha && l.campanha!==filters.campanha) return false;
+    if(filters.responsavel && l.responsavel!==filters.responsavel) return false;
+    return true;
+  });
+}
+function getFilteredInvest(){
+  return invest.filter(function(i){
+    if(filters.mes && monthOf(i.inicio)!==filters.mes) return false;
+    if(filters.campanha && i.campanha!==filters.campanha) return false;
+    return true;
+  });
+}
+
+function renderDashboard(){
+  refreshFilterOptions();
+  const fl = getFilteredLeads();
+  const fi = getFilteredInvest();
+  const validLeads = fl.filter(function(l){ return STAGE_MAP[l.status]!==-1; });
+
+  const totalInvest = fi.reduce(function(s,i){ return s+(Number(i.investimento)||0); },0);
+  const vendas = fl.filter(function(l){ return l.status==='Venda realizada'; });
+  const faturamento = vendas.reduce(function(s,l){ return s+(Number(l.valor_venda)||0); },0);
+  let metaFat;
+  if(filters.mes){
+    metaFat = getMetaForMonth(filters.mes);
+  }else{
+    const monthsPresent = Array.from(new Set([].concat(fl.map(function(l){ return monthOf(l.data_entrada); }), fi.map(function(i){ return monthOf(i.inicio); })).filter(Boolean)));
+    metaFat = monthsPresent.length? monthsPresent.reduce(function(s,m){ return s+getMetaForMonth(m); },0) : getMetaForMonth('');
+  }
+  const metaPct = metaFat? (faturamento/metaFat*100):0;
+  const cplValido = validLeads.length? (totalInvest/validLeads.length):0;
+  const roas = totalInvest? (faturamento/totalInvest):0;
+
+  const kpis = [
+    {label: filters.mes? 'Meta do mês' : 'Meta de faturamento', value: fmtMoney(metaFat)},
+    {label:'Faturamento realizado', value: fmtMoney(faturamento), foot: fmtPct(metaPct)+' da meta', cls: metaPct>=100?'good':(metaPct>=60?'warn':'bad')},
+    {label:'Investimento em anúncios', value: fmtMoney(totalInvest)},
+    {label:'Leads válidos', value: fmtNum(validLeads.length)},
+    {label:'CPL válido', value: fmtMoney(cplValido)},
+    {label:'Vendas', value: fmtNum(vendas.length)},
+    {label:'ROAS', value: (isFinite(roas)? roas.toFixed(2).replace('.',',') : '—')},
+    {label:'Ticket médio', value: fmtMoney(vendas.length? faturamento/vendas.length:0)}
+  ];
+  const kg = document.getElementById('kpiGrid');
+  kg.innerHTML = kpis.map(function(k){
+    return '<div class="kpi"><div class="label">'+k.label+'</div><div class="value">'+k.value+'</div>'+(k.foot? ('<div class="foot '+(k.cls||'')+'">'+k.foot+'</div>'):'')+'</div>';
+  }).join('');
+
+  const stages = [
+    {label:'Leads recebidos', min:0},
+    {label:'Respondidos', min:1},
+    {label:'Qualificados', min:2},
+    {label:'Agendados', min:3},
+    {label:'Compareceram', min:4},
+    {label:'Vendas', min:5}
+  ];
+  const base = validLeads.length || 1;
+  const counts = stages.map(function(s){ return validLeads.filter(function(l){ return STAGE_MAP[l.status]>=s.min; }).length; });
+  const fb = document.getElementById('funnelBox');
+  if(!validLeads.length){
+    fb.innerHTML = '<div class="empty-note">Nenhum lead válido no período selecionado.</div>';
+  }else{
+    fb.innerHTML = stages.map(function(s,i){
+      const c = counts[i];
+      const pct = (c/base*100);
+      const conv = i===0? 100 : (counts[0]? c/counts[0]*100 : 0);
+      return '<div class="funnel-row"><div class="stage-label">'+s.label+'</div><div class="funnel-bar-track"><div class="funnel-bar-fill" style="width:'+pct+'%"></div></div><div class="nums"><b>'+c+'</b> · '+fmtPct(conv)+' do total</div></div>';
+    }).join('');
+  }
+
+  const qb = document.getElementById('qualityBox');
+  const qTotal = fl.length || 1;
+  if(!fl.length){
+    qb.innerHTML = '<div class="empty-note">Sem leads no período.</div>';
+  }else{
+    qb.innerHTML = QUALIDADE_LIST.map(function(q){
+      const c = fl.filter(function(l){ return l.qualidade===q; }).length;
+      const pct = c/qTotal*100;
+      return '<div class="qrow"><span class="qdot" style="background:'+QUALIDADE_COLOR[q]+'"></span><span class="lbl">Lead '+q+'</span><div class="track"><div class="fill" style="width:'+pct+'%;background:'+QUALIDADE_COLOR[q]+'"></div></div><span class="pct">'+fmtPct(pct)+'</span></div>';
+    }).join('');
+  }
+
+  const lossLeads = fl.filter(function(l){ return l.motivo_perda; });
+  const lb = document.getElementById('lossBox');
+  if(!lossLeads.length){
+    lb.innerHTML = '<div class="empty-note">Nenhum motivo de perda registrado no período.</div>';
+  }else{
+    const counts2 = {};
+    lossLeads.forEach(function(l){ counts2[l.motivo_perda]=(counts2[l.motivo_perda]||0)+1; });
+    const max = Math.max.apply(null, Object.values(counts2));
+    lb.innerHTML = Object.entries(counts2).sort(function(a,b){ return b[1]-a[1]; }).map(function(pair){
+      const m=pair[0], c=pair[1];
+      return '<div class="row"><div class="lbl" title="'+m+'">'+m+'</div><div class="track"><div class="fill" style="width:'+(c/max*100)+'%"></div></div><div class="n">'+c+'</div></div>';
+    }).join('');
+  }
+
+  const creatives = Array.from(new Set([].concat(fl.map(function(l){ return l.criativo; }), fi.map(function(i){ return i.criativo; })).filter(Boolean)));
+  const ct = document.querySelector('#creativeTable tbody');
+  if(!creatives.length){
+    ct.innerHTML = '<tr><td colspan="9" class="empty-note">Sem dados de criativo no período.</td></tr>';
+  }else{
+    ct.innerHTML = creatives.map(function(cr){
+      const crLeads = fl.filter(function(l){ return l.criativo===cr && STAGE_MAP[l.status]!==-1; });
+      const crInvest = fi.filter(function(i){ return i.criativo===cr; }).reduce(function(s,i){ return s+(Number(i.investimento)||0); },0);
+      const crAB = crLeads.filter(function(l){ return l.qualidade==='A'||l.qualidade==='B'; }).length;
+      const crAgend = crLeads.filter(function(l){ return STAGE_MAP[l.status]>=3; }).length;
+      const crVendas = crLeads.filter(function(l){ return l.status==='Venda realizada'; });
+      const crFat = crVendas.reduce(function(s,l){ return s+(Number(l.valor_venda)||0); },0);
+      const crCpl = crLeads.length? crInvest/crLeads.length : 0;
+      const crRoas = crInvest? crFat/crInvest : 0;
+      return '<tr><td>'+cr+'</td><td>'+fmtMoney(crInvest)+'</td><td>'+crLeads.length+'</td><td>'+fmtMoney(crCpl)+'</td><td>'+crAB+'</td><td>'+crAgend+'</td><td>'+crVendas.length+'</td><td>'+fmtMoney(crFat)+'</td><td>'+(isFinite(crRoas)?crRoas.toFixed(2).replace('.',','):'—')+'</td></tr>';
+    }).join('');
+  }
+
+  renderEvolution();
+}
+
+function weekStart(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  if(isNaN(d)) return null;
+  const day = (d.getDay()+6)%7; // Monday=0
+  d.setDate(d.getDate()-day);
+  return d.toISOString().slice(0,10);
+}
+function renderEvolution(){
+  // Respects procedimento/campanha/responsável filters, but always shows trend across time (ignores month filter)
+  const leadsEv = leads.filter(function(l){
+    if(filters.procedimento && l.procedimento!==filters.procedimento) return false;
+    if(filters.campanha && l.campanha!==filters.campanha) return false;
+    if(filters.responsavel && l.responsavel!==filters.responsavel) return false;
+    return STAGE_MAP[l.status]!==-1;
+  });
+  const investEv = invest.filter(function(i){
+    if(filters.campanha && i.campanha!==filters.campanha) return false;
+    return true;
+  });
+  const weeks = {};
+  leadsEv.forEach(function(l){
+    const w = weekStart(l.data_entrada); if(!w) return;
+    if(!weeks[w]) weeks[w] = {leads:0, vendas:0, faturamento:0, investimento:0};
+    weeks[w].leads++;
+    if(l.status==='Venda realizada'){ weeks[w].vendas++; weeks[w].faturamento += Number(l.valor_venda)||0; }
+  });
+  investEv.forEach(function(i){
+    const w = weekStart(i.inicio); if(!w) return;
+    if(!weeks[w]) weeks[w] = {leads:0, vendas:0, faturamento:0, investimento:0};
+    weeks[w].investimento += Number(i.investimento)||0;
+  });
+  const keys = Object.keys(weeks).sort().slice(-8);
+  const box = document.getElementById('evolutionBox');
+  if(!keys.length){
+    box.innerHTML = '<div class="empty-note">Sem dados suficientes ainda para mostrar evolução por semana.</div>';
+    return;
+  }
+  const maxLeads = Math.max.apply(null, keys.map(function(k){ return weeks[k].leads; }).concat([1]));
+  const maxVendas = Math.max.apply(null, keys.map(function(k){ return weeks[k].vendas; }).concat([1]));
+  box.innerHTML = '<div style="display:flex;gap:14px;font-size:11px;color:var(--ink-soft);margin-bottom:8px;"><span><span style="display:inline-block;width:9px;height:9px;background:var(--teal);border-radius:2px;margin-right:4px;"></span>Leads</span><span><span style="display:inline-block;width:9px;height:9px;background:var(--amber);border-radius:2px;margin-right:4px;"></span>Vendas</span></div>' +
+    keys.map(function(k){
+      const w = weeks[k];
+      const d = new Date(k+'T00:00:00');
+      const label = String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0');
+      return '<div class="evo-row"><div class="evo-week">sem. '+label+'</div><div class="evo-bars">'+
+        '<div class="evo-bar-line"><div class="evo-bar-track"><div class="evo-bar-fill leads" style="width:'+(w.leads/maxLeads*100)+'%"></div></div><div class="evo-n">'+w.leads+'</div></div>'+
+        '<div class="evo-bar-line"><div class="evo-bar-track"><div class="evo-bar-fill vendas" style="width:'+(w.vendas/maxVendas*100)+'%"></div></div><div class="evo-n">'+w.vendas+'</div></div>'+
+        '</div><div class="evo-invest">'+fmtMoney(w.investimento)+'</div></div>';
+    }).join('');
+}
+
+function optionsHtml(list, selected){
+  return list.map(function(o){ return '<option value="'+o+'" '+(o===selected?'selected':'')+'>'+o+'</option>'; }).join('');
+}
+let leadSearch = '';
+const TERMINAL_STATUSES = ['Venda realizada','Perdido','Não compareceu','Inválido ou duplicado'];
+function daysSince(dateStr){
+  if(!dateStr) return null;
+  const d = new Date(dateStr+'T00:00:00');
+  if(isNaN(d)) return null;
+  return Math.floor((Date.now()-d.getTime())/86400000);
+}
+function renderLeadsTable(){
+  const tbody = document.querySelector('#leadsTable tbody');
+  const q = leadSearch.trim().toLowerCase();
+  const phoneCounts = {};
+  leads.forEach(function(l){
+    const p = normalizePhone(l.telefone);
+    if(p) phoneCounts[p] = (phoneCounts[p]||0)+1;
+  });
+  let visible = leads.slice();
+  if(q){
+    visible = visible.filter(function(l){
+      return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
+    });
+  }
+  if(!visible.length){
+    tbody.innerHTML = '<tr><td colspan="15" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    return;
+  }
+  tbody.innerHTML = visible.slice().sort(function(a,b){ return (b.data_entrada||'').localeCompare(a.data_entrada||''); }).map(function(l){
+    const isStale = !TERMINAL_STATUSES.includes(l.status) && (function(){ const d=daysSince(l.data_entrada); return d!==null && d>=3; })();
+    const isDup = normalizePhone(l.telefone) && phoneCounts[normalizePhone(l.telefone)]>1;
+    const rowStyle = isStale? ' style="border-left:3px solid var(--amber);"' : '';
+    let alertsHtml = '';
+    if(isStale) alertsHtml += '<span title="Parado há '+daysSince(l.data_entrada)+' dias sem avançar" style="margin-right:3px;">⏱️</span>';
+    if(isDup) alertsHtml += '<span title="Telefone repetido em mais de um lead">👥</span>';
+    return '<tr data-id="'+l.id+'"'+rowStyle+'>'+
+      '<td>'+alertsHtml+'</td>'+
+      '<td><input type="date" data-f="data_entrada" value="'+(l.data_entrada||'')+'"></td>'+
+      '<td><input type="text" data-f="nome" value="'+(l.nome||'').replace(/"/g,'&quot;')+'" placeholder="Nome"></td>'+
+      '<td style="display:flex;gap:4px;align-items:center;"><input type="text" data-f="telefone" value="'+(l.telefone||'').replace(/"/g,'&quot;')+'" placeholder="WhatsApp" style="flex:1;">'+(l.telefone? '<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" title="Abrir no WhatsApp" style="text-decoration:none;font-size:14px;">💬</a>':'')+'</td>'+
+      '<td><select data-f="procedimento"><option value="">—</option>'+optionsHtml(config.procedimentos,l.procedimento)+'</select></td>'+
+      '<td><select data-f="origem"><option value="">—</option>'+optionsHtml(config.origens,l.origem)+'</select></td>'+
+      '<td><select data-f="campanha"><option value="">—</option>'+optionsHtml(config.campanhas,l.campanha)+'</select></td>'+
+      '<td><select data-f="criativo"><option value="">—</option>'+optionsHtml(config.criativos,l.criativo)+'</select></td>'+
+      '<td><select data-f="status">'+optionsHtml(STATUS_LIST,l.status)+'</select></td>'+
+      '<td><select data-f="qualidade"><option value="">—</option>'+optionsHtml(QUALIDADE_LIST,l.qualidade)+'</select></td>'+
+      '<td><input type="date" data-f="data_agendamento" value="'+(l.data_agendamento||'')+'"></td>'+
+      '<td class="num"><input type="number" data-f="valor_venda" value="'+(l.valor_venda||'')+'" placeholder="R$"></td>'+
+      '<td><select data-f="motivo_perda"><option value="">—</option>'+optionsHtml(config.motivos_perda,l.motivo_perda)+'</select></td>'+
+      '<td><select data-f="responsavel"><option value="">—</option>'+optionsHtml(config.responsaveis,l.responsavel)+'</select></td>'+
+      '<td><button class="del-btn" title="Excluir lead">✕</button></td></tr>';
+  }).join('');
+}
+document.getElementById('leadSearchInput').addEventListener('input', function(e){
+  leadSearch = e.target.value;
+  renderLeadsTable();
+});
+document.querySelector('#leadsTable tbody').addEventListener('input', onLeadCellChange);
+document.querySelector('#leadsTable tbody').addEventListener('change', onLeadCellChange);
+function onLeadCellChange(e){
+  const tr = e.target.closest('tr'); if(!tr) return;
+  const id = tr.dataset.id;
+  const field = e.target.dataset.f; if(!field) return;
+  const lead = leads.find(function(l){ return l.id===id; }); if(!lead) return;
+  lead[field] = e.target.value;
+  saveAll();
+}
+document.querySelector('#leadsTable tbody').addEventListener('click', function(e){
+  if(!e.target.classList.contains('del-btn')) return;
+  const tr = e.target.closest('tr'); const id = tr.dataset.id;
+  leads = leads.filter(function(l){ return l.id!==id; });
+  renderLeadsTable(); saveAll();
+});
+document.getElementById('btnAddLead').addEventListener('click', function(){
+  leads.unshift({id:uid(), data_entrada:new Date().toISOString().slice(0,10), nome:'', telefone:'', procedimento:'', origem:'', campanha:'', criativo:'', status:'Novo lead', qualidade:'', data_agendamento:'', valor_venda:'', motivo_perda:'', responsavel:''});
+  renderLeadsTable(); saveAll();
+});
+
+let clienteSearch = '';
+function renderClientes(){
+  const vendas = leads.filter(function(l){ return l.status==='Venda realizada'; });
+  const groups = {};
+  vendas.forEach(function(l){
+    const key = normalizePhone(l.telefone) || ('nome:'+(l.nome||'').toLowerCase());
+    if(!groups[key]) groups[key] = { nome:l.nome, telefone:l.telefone, compras:[] };
+    groups[key].compras.push(l);
+    if(!groups[key].nome && l.nome) groups[key].nome = l.nome;
+  });
+  let clientes = Object.values(groups).map(function(g){
+    const total = g.compras.reduce(function(s,c){ return s+(Number(c.valor_venda)||0); },0);
+    const datas = g.compras.map(function(c){ return c.data_agendamento||c.data_entrada; }).filter(Boolean).sort();
+    const procs = Array.from(new Set(g.compras.map(function(c){ return c.procedimento; }).filter(Boolean)));
+    return {
+      nome: g.nome || '(sem nome)',
+      telefone: g.telefone || '',
+      qtd: g.compras.length,
+      total: total,
+      ticket: total/g.compras.length,
+      primeira: datas[0]||'',
+      ultima: datas[datas.length-1]||'',
+      procs: procs.join(', ')
+    };
+  }).sort(function(a,b){ return b.total-a.total; });
+  const q = clienteSearch.trim().toLowerCase();
+  if(q){
+    clientes = clientes.filter(function(c){ return c.nome.toLowerCase().includes(q) || normalizePhone(c.telefone).includes(q.replace(/\D/g,'')); });
+  }
+  const tbody = document.querySelector('#clientesTable tbody');
+  if(!clientes.length){
+    tbody.innerHTML = '<tr><td colspan="8" class="empty-note">Nenhum cliente com venda registrada ainda.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = clientes.map(function(c){
+    return '<tr><td>'+c.nome+'</td><td>'+(c.telefone||'—')+'</td><td>'+c.qtd+'</td><td>'+fmtMoney(c.total)+'</td><td>'+fmtMoney(c.ticket)+'</td><td>'+(c.primeira||'—')+'</td><td>'+(c.ultima||'—')+'</td><td>'+(c.procs||'—')+'</td></tr>';
+  }).join('');
+}
+document.getElementById('clienteSearchInput').addEventListener('input', function(e){
+  clienteSearch = e.target.value;
+  renderClientes();
+});
+
+function renderInvestTable(){
+  const tbody = document.querySelector('#investTable tbody');
+  if(!invest.length){
+    tbody.innerHTML = '<tr><td colspan="14" class="empty-note">Nenhum período cadastrado. Clique em "+ Novo período" para começar.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = invest.slice().sort(function(a,b){ return (b.inicio||'').localeCompare(a.inicio||''); }).map(function(i){
+    const inv = Number(i.investimento)||0, imp = Number(i.impressoes)||0, cli = Number(i.cliques)||0;
+    const cpm = imp? inv/imp*1000:0, ctr = imp? cli/imp*100:0, cpc = cli? inv/cli:0;
+    return '<tr data-id="'+i.id+'">'+
+      '<td><input type="date" data-f="inicio" value="'+(i.inicio||'')+'"></td>'+
+      '<td><input type="date" data-f="fim" value="'+(i.fim||'')+'"></td>'+
+      '<td><select data-f="plataforma">'+optionsHtml(PLATAFORMAS,i.plataforma)+'</select></td>'+
+      '<td><select data-f="campanha"><option value="">—</option>'+optionsHtml(config.campanhas,i.campanha)+'</select></td>'+
+      '<td><input type="text" data-f="conjunto" value="'+(i.conjunto||'').replace(/"/g,'&quot;')+'"></td>'+
+      '<td><select data-f="criativo"><option value="">—</option>'+optionsHtml(config.criativos,i.criativo)+'</select></td>'+
+      '<td class="num"><input type="number" data-f="investimento" value="'+(i.investimento||'')+'"></td>'+
+      '<td class="num"><input type="number" data-f="impressoes" value="'+(i.impressoes||'')+'"></td>'+
+      '<td class="num"><input type="number" data-f="cliques" value="'+(i.cliques||'')+'"></td>'+
+      '<td class="num"><input type="number" data-f="leads_plataforma" value="'+(i.leads_plataforma||'')+'"></td>'+
+      '<td>'+fmtMoney(cpm)+'</td><td>'+fmtPct(ctr)+'</td><td>'+fmtMoney(cpc)+'</td>'+
+      '<td><button class="del-btn" title="Excluir período">✕</button></td></tr>';
+  }).join('');
+}
+document.querySelector('#investTable tbody').addEventListener('input', onInvestCellChange);
+document.querySelector('#investTable tbody').addEventListener('change', function(e){ onInvestCellChange(e); renderInvestTable(); });
+function onInvestCellChange(e){
+  const tr = e.target.closest('tr'); if(!tr) return;
+  const id = tr.dataset.id;
+  const field = e.target.dataset.f; if(!field) return;
+  const row = invest.find(function(i){ return i.id===id; }); if(!row) return;
+  row[field] = e.target.value;
+  saveAll();
+}
+document.querySelector('#investTable tbody').addEventListener('click', function(e){
+  if(!e.target.classList.contains('del-btn')) return;
+  const tr = e.target.closest('tr'); const id = tr.dataset.id;
+  invest = invest.filter(function(i){ return i.id!==id; });
+  renderInvestTable(); saveAll();
+});
+document.getElementById('btnAddInvest').addEventListener('click', function(){
+  invest.unshift({id:uid(), inicio:'', fim:'', plataforma:'Meta Ads', campanha:'', conjunto:'', criativo:'', investimento:'', impressoes:'', cliques:'', leads_plataforma:''});
+  renderInvestTable(); saveAll();
+});
+
+function renderConfig(){
+  document.getElementById('cfgMetaPadrao').value = config.meta_faturamento_padrao||0;
+  renderMetasTable();
+  document.getElementById('cfgProcedimentos').value = (config.procedimentos||[]).join('\n');
+  document.getElementById('cfgCampanhas').value = (config.campanhas||[]).join('\n');
+  document.getElementById('cfgCriativos').value = (config.criativos||[]).join('\n');
+  document.getElementById('cfgResponsaveis').value = (config.responsaveis||[]).join('\n');
+  document.getElementById('cfgOrigens').value = (config.origens||[]).join('\n');
+  document.getElementById('cfgMotivos').value = (config.motivos_perda||[]).join('\n');
+}
+function renderMetasTable(){
+  const months = getAllMonths();
+  const tbody = document.querySelector('#metasTable tbody');
+  tbody.innerHTML = months.map(function(m){
+    const own = config.metas_por_mes && config.metas_por_mes[m]!==undefined ? config.metas_por_mes[m] : '';
+    return '<tr><td>'+monthLabel(m)+'</td><td class="num"><input type="number" data-month="'+m+'" value="'+own+'" placeholder="'+(config.meta_faturamento_padrao||0)+'"></td></tr>';
+  }).join('');
+}
+document.querySelector('#metasTable tbody').addEventListener('input', function(e){
+  const m = e.target.dataset.month; if(!m) return;
+  if(!config.metas_por_mes) config.metas_por_mes = {};
+  if(e.target.value===''){ delete config.metas_por_mes[m]; }
+  else{ config.metas_por_mes[m] = Number(e.target.value)||0; }
+  saveAll();
+});
+function parseLines(v){ return v.split('\n').map(function(s){ return s.trim(); }).filter(Boolean); }
+document.getElementById('cfgMetaPadrao').addEventListener('input', function(e){
+  config.meta_faturamento_padrao = Number(e.target.value)||0;
+  renderMetasTable();
+  saveAll();
+});
+[['cfgProcedimentos','procedimentos'],['cfgCampanhas','campanhas'],['cfgCriativos','criativos'],['cfgResponsaveis','responsaveis'],['cfgOrigens','origens'],['cfgMotivos','motivos_perda']].forEach(function(pair){
+  const id=pair[0], key=pair[1];
+  document.getElementById(id).addEventListener('change', function(e){
+    config[key] = parseLines(e.target.value);
+    saveAll(); renderLeadsTable(); renderInvestTable();
+  });
+});
+document.getElementById('btnResetData').addEventListener('click', function(){
+  if(!confirm('Isso vai apagar os leads e investimentos cadastrados no Supabase e voltar aos dados de exemplo. Continuar?')) return;
+  leads = seedLeads(); invest = seedInvest(); config = JSON.parse(JSON.stringify(DEFAULT_CONFIG));
+  renderLeadsTable(); renderInvestTable(); renderConfig(); renderDashboard();
+  saveAll();
+});
+document.getElementById('btnExportData').addEventListener('click', function(){
+  const backup = {exported_at:new Date().toISOString(), leads:leads, invest:invest, config:config};
+  const blob = new Blob([JSON.stringify(backup,null,2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'fisiocare-dashboard-backup-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+document.getElementById('btnImportData').addEventListener('click', function(){
+  document.getElementById('fileImportData').click();
+});
+document.getElementById('fileImportData').addEventListener('change', function(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      const data = JSON.parse(reader.result);
+      if(!data.leads || !data.invest || !data.config) throw new Error('formato inválido');
+      if(!confirm('Isso vai substituir os leads, investimentos e configurações atuais pelos dados do arquivo importado. Continuar?')) return;
+      leads = data.leads; invest = data.invest; config = data.config;
+      if(!config.metas_por_mes) config.metas_por_mes = {};
+      if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
+      renderLeadsTable(); renderInvestTable(); renderConfig(); renderDashboard();
+      saveAll();
+      alert('Backup importado com sucesso.');
+    }catch(err){
+      alert('Não foi possível ler esse arquivo como backup válido.');
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+});
+
+async function startApp(){
+  await loadAll();
+  renderLeadsTable();
+  renderInvestTable();
+  renderConfig();
+  renderDashboard();
+}
+</script>
+</body>
+</html>
