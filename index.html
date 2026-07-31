@@ -139,6 +139,18 @@ td.num input{text-align:right;}
 .stale-item a{text-decoration:none;font-size:15px;}
 .conn-banner{font-size:12px;padding:8px 12px;border-radius:8px;margin-bottom:16px;border:1px solid var(--border);}
 .conn-banner.error{color:var(--danger);border-color:var(--danger);}
+.kanban-cols{display:flex;gap:12px;align-items:flex-start;min-width:max-content;padding-bottom:8px;}
+.kanban-col{width:230px;flex-shrink:0;background:var(--surface-alt);border-radius:10px;border:1px solid var(--border);}
+.kanban-col-head{padding:9px 10px;font-size:12px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.kanban-col-body{padding:8px;display:flex;flex-direction:column;gap:8px;min-height:60px;}
+.kanban-col-body.dragover{background:var(--teal-tint);}
+.kanban-card{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:8px 9px;font-size:12px;cursor:grab;}
+.kanban-card:active{cursor:grabbing;}
+.kanban-card .k-name{font-weight:700;margin-bottom:3px;}
+.kanban-card .k-meta{color:var(--ink-soft);font-size:11px;margin-bottom:4px;}
+.kanban-card .k-days{display:inline-block;font-size:10.5px;padding:1px 6px;border-radius:8px;background:var(--surface-alt);color:var(--ink-soft);}
+.kanban-card .k-days.warn{background:var(--amber-tint);color:var(--amber);}
+.kanban-card .k-wa{float:right;text-decoration:none;}
 </style>
 </head>
 <body>
@@ -187,6 +199,7 @@ td.num input{text-align:right;}
       <div id="staleAlertBox"></div>
     </div>
     <div class="kpi-grid" id="kpiGrid"></div>
+    <div id="goalGapBox" style="margin:-14px 0 22px;"></div>
     <div class="section">
       <h2>Funil comercial</h2>
       <div class="desc">Leads recebidos → respondidos → qualificados → agendados → comparecimentos → vendas (leads inválidos/duplicados não entram no funil)</div>
@@ -228,17 +241,25 @@ td.num input{text-align:right;}
           <h2>Base de Leads</h2>
           <div class="desc">Preenchimento diário — uma linha por lead. Ao marcar "Venda realizada", os estágios anteriores do funil são contados automaticamente.</div>
         </div>
-        <div><button class="btn" id="btnAddLead">+ Novo lead</button></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn ghost small" id="btnViewTable">Tabela</button>
+          <button class="btn ghost small" id="btnViewKanban">Kanban</button>
+          <button class="btn ghost small" id="btnExportLeadsCsv">Exportar CSV</button>
+          <button class="btn ghost small" id="btnImportLeadsCsv">Importar CSV</button>
+          <input type="file" id="fileImportLeadsCsv" accept=".csv,text/csv" style="display:none;">
+          <button class="btn" id="btnAddLead">+ Novo lead</button>
+        </div>
       </div>
       <div style="margin-bottom:12px;">
         <input type="text" id="leadSearchInput" placeholder="Buscar por nome ou telefone…" style="width:100%;max-width:320px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" id="leadsTableWrap">
         <table id="leadsTable">
-          <thead><tr><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
+      <div id="kanbanWrap" style="display:none;overflow-x:auto;"></div>
     </div>
   </div>
 
@@ -405,6 +426,25 @@ function seedInvest(){
 }
 
 function uid(){ return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8); }
+function ensureLeadShape(l){
+  if(l.observacao===undefined) l.observacao = '';
+  if(!Array.isArray(l.status_history) || !l.status_history.length){
+    l.status_history = [{status:l.status||'Novo lead', date:(l.data_entrada||new Date().toISOString().slice(0,10))}];
+  }
+  return l;
+}
+function setLeadStatus(l, newStatus){
+  if(l.status === newStatus) return;
+  l.status = newStatus;
+  if(!Array.isArray(l.status_history)) l.status_history = [];
+  l.status_history.push({status:newStatus, date:new Date().toISOString().slice(0,10)});
+}
+function daysInCurrentStatus(l){
+  ensureLeadShape(l);
+  const last = l.status_history[l.status_history.length-1];
+  const d = daysSince(last.date);
+  return d===null? 0 : d;
+}
 function waDigits(phone){
   let d = (phone||'').replace(/\D/g,'');
   if(d.length<=11) d = '55'+d; // assume BR number without country code
@@ -444,6 +484,7 @@ async function loadAll(){
   }catch(e){ config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)); ok=false; errMsg = e.message; }
   if(!config.metas_por_mes) config.metas_por_mes = {};
   if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
+  leads.forEach(function(l){ ensureLeadShape(l); });
   const banner = document.getElementById('connBanner');
   if(ok){
     banner.innerHTML = '';
@@ -594,6 +635,22 @@ function renderDashboard(){
     return '<div class="kpi"><div class="label">'+k.label+'</div><div class="value">'+k.value+'</div>'+(k.foot? ('<div class="foot '+(k.cls||'')+'">'+k.foot+'</div>'):'')+'</div>';
   }).join('');
 
+  const gapBox = document.getElementById('goalGapBox');
+  const gap = metaFat - faturamento;
+  const allTimeVendas = leads.filter(function(l){ return l.status==='Venda realizada' && Number(l.valor_venda)>0; });
+  const allTimeTicket = allTimeVendas.length? allTimeVendas.reduce(function(s,l){ return s+Number(l.valor_venda); },0)/allTimeVendas.length : 0;
+  const ticketToUse = (vendas.length && faturamento>0)? (faturamento/vendas.length) : allTimeTicket;
+  if(!metaFat){
+    gapBox.innerHTML = '';
+  }else if(gap<=0){
+    gapBox.innerHTML = '<div class="conn-banner" style="border-color:var(--success);color:var(--success);">🎉 Meta batida neste período! Faturou '+fmtMoney(faturamento)+' contra uma meta de '+fmtMoney(metaFat)+'.</div>';
+  }else if(ticketToUse>0){
+    const vendasNecessarias = Math.ceil(gap/ticketToUse);
+    gapBox.innerHTML = '<div class="conn-banner" style="border-color:var(--amber);color:var(--amber);">Faltam '+fmtMoney(gap)+' para bater a meta — no ritmo atual (ticket médio de '+fmtMoney(ticketToUse)+') são aproximadamente <b>'+vendasNecessarias+' venda'+(vendasNecessarias===1?'':'s')+'</b> até lá.</div>';
+  }else{
+    gapBox.innerHTML = '<div class="conn-banner" style="border-color:var(--amber);color:var(--amber);">Faltam '+fmtMoney(gap)+' para bater a meta (ainda sem vendas registradas para calcular o ticket médio).</div>';
+  }
+
   const stages = [
     {label:'Leads recebidos', min:0},
     {label:'Respondidos', min:1},
@@ -729,9 +786,8 @@ function daysSince(dateStr){
 function getStaleLeads(){
   return leads.filter(function(l){
     if(TERMINAL_STATUSES.includes(l.status)) return false;
-    const d = daysSince(l.data_entrada);
-    return d!==null && d>=3;
-  }).sort(function(a,b){ return daysSince(b.data_entrada)-daysSince(a.data_entrada); });
+    return daysInCurrentStatus(l)>=3;
+  }).sort(function(a,b){ return daysInCurrentStatus(b)-daysInCurrentStatus(a); });
 }
 function renderStaleAlerts(){
   const stale = getStaleLeads();
@@ -743,7 +799,7 @@ function renderStaleAlerts(){
     badge.style.display = '';
     section.style.display = '';
     box.innerHTML = stale.map(function(l){
-      const d = daysSince(l.data_entrada);
+      const d = daysInCurrentStatus(l);
       return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">'+
         '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — '+(l.status)+' há '+d+' dia'+(d===1?'':'s')+(l.responsavel? (' · '+l.responsavel):'')+'</span>'+
         (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
@@ -755,6 +811,158 @@ function renderStaleAlerts(){
     box.innerHTML = '';
   }
 }
+let leadView = 'table';
+function setLeadView(v){
+  leadView = v;
+  document.getElementById('leadsTableWrap').style.display = v==='table'? '' : 'none';
+  document.getElementById('kanbanWrap').style.display = v==='kanban'? '' : 'none';
+  document.getElementById('btnViewTable').classList.toggle('btn', v==='table');
+  document.getElementById('btnViewTable').classList.toggle('ghost', v!=='table');
+  document.getElementById('btnViewKanban').classList.toggle('btn', v==='kanban');
+  document.getElementById('btnViewKanban').classList.toggle('ghost', v!=='kanban');
+  if(v==='kanban') renderKanban();
+}
+document.getElementById('btnViewTable').addEventListener('click', function(){ setLeadView('table'); });
+document.getElementById('btnViewKanban').addEventListener('click', function(){ setLeadView('kanban'); });
+
+function renderKanban(){
+  const wrap = document.getElementById('kanbanWrap');
+  const q = leadSearch.trim().toLowerCase();
+  let visible = leads.slice();
+  if(q){
+    visible = visible.filter(function(l){
+      return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
+    });
+  }
+  const cols = STATUS_LIST.map(function(status){
+    const items = visible.filter(function(l){ return l.status===status; })
+      .sort(function(a,b){ return daysInCurrentStatus(b)-daysInCurrentStatus(a); });
+    const cardsHtml = items.map(function(l){
+      const d = daysInCurrentStatus(l);
+      const warn = !TERMINAL_STATUSES.includes(l.status) && d>=3;
+      return '<div class="kanban-card" draggable="true" data-id="'+l.id+'">'+
+        (l.telefone? ('<a class="k-wa" href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" title="WhatsApp">💬</a>'):'')+
+        '<div class="k-name">'+(l.nome||'(sem nome)')+'</div>'+
+        '<div class="k-meta">'+(l.procedimento||'—')+(l.qualidade? (' · '+l.qualidade):'')+'</div>'+
+        '<span class="k-days'+(warn?' warn':'')+'">'+d+' dia'+(d===1?'':'s')+'</span>'+
+        '</div>';
+    }).join('');
+    return '<div class="kanban-col"><div class="kanban-col-head"><span>'+status+'</span><span>'+items.length+'</span></div>'+
+      '<div class="kanban-col-body" data-status="'+status+'">'+cardsHtml+'</div></div>';
+  }).join('');
+  wrap.innerHTML = '<div class="kanban-cols">'+cols+'</div>';
+
+  wrap.querySelectorAll('.kanban-card').forEach(function(card){
+    card.addEventListener('dragstart', function(e){
+      e.dataTransfer.setData('text/plain', card.dataset.id);
+    });
+  });
+  wrap.querySelectorAll('.kanban-col-body').forEach(function(colBody){
+    colBody.addEventListener('dragover', function(e){ e.preventDefault(); colBody.classList.add('dragover'); });
+    colBody.addEventListener('dragleave', function(){ colBody.classList.remove('dragover'); });
+    colBody.addEventListener('drop', function(e){
+      e.preventDefault();
+      colBody.classList.remove('dragover');
+      const id = e.dataTransfer.getData('text/plain');
+      const lead = leads.find(function(l){ return l.id===id; }); if(!lead) return;
+      setLeadStatus(lead, colBody.dataset.status);
+      saveAll();
+      renderKanban();
+      renderStaleAlerts();
+    });
+  });
+}
+document.getElementById('leadSearchInput').addEventListener('input', function(e){
+  leadSearch = e.target.value;
+  if(leadView==='kanban') renderKanban();
+});
+
+/* CSV export/import for leads */
+const CSV_HEADERS = ['Data entrada','Nome','Telefone','Procedimento','Origem','Campanha','Criativo','Status','Qualidade','Data agendamento','Valor venda','Motivo perda','Responsável','Observação'];
+const CSV_FIELD_MAP = ['data_entrada','nome','telefone','procedimento','origem','campanha','criativo','status','qualidade','data_agendamento','valor_venda','motivo_perda','responsavel','observacao'];
+function csvEscape(v){
+  v = (v===undefined||v===null)? '' : String(v);
+  if(/[",\n;]/.test(v)) return '"'+v.replace(/"/g,'""')+'"';
+  return v;
+}
+function parseCsvLine(line){
+  const out = []; let cur=''; let inQuotes=false;
+  for(let i=0;i<line.length;i++){
+    const c = line[i];
+    if(inQuotes){
+      if(c==='"'){ if(line[i+1]==='"'){ cur+='"'; i++; } else { inQuotes=false; } }
+      else cur+=c;
+    }else{
+      if(c==='"') inQuotes=true;
+      else if(c===','||c===';'){ out.push(cur); cur=''; }
+      else cur+=c;
+    }
+  }
+  out.push(cur);
+  return out;
+}
+document.getElementById('btnExportLeadsCsv').addEventListener('click', function(){
+  const q = leadSearch.trim().toLowerCase();
+  let rows = leads.slice();
+  if(q){
+    rows = rows.filter(function(l){
+      return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
+    });
+  }
+  const lines = [CSV_HEADERS.join(',')];
+  rows.forEach(function(l){
+    lines.push(CSV_FIELD_MAP.map(function(f){ return csvEscape(l[f]); }).join(','));
+  });
+  const blob = new Blob(["\uFEFF"+lines.join('\n')], {type:'text/csv;charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'fisiocare-leads-'+new Date().toISOString().slice(0,10)+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+});
+document.getElementById('btnImportLeadsCsv').addEventListener('click', function(){
+  document.getElementById('fileImportLeadsCsv').click();
+});
+document.getElementById('fileImportLeadsCsv').addEventListener('change', function(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(){
+    try{
+      let text = reader.result;
+      if(text.charCodeAt(0)===0xFEFF) text = text.slice(1);
+      const lines = text.split(/\r?\n/).filter(function(l){ return l.trim().length; });
+      if(lines.length<2) throw new Error('arquivo vazio');
+      const header = parseCsvLine(lines[0]).map(function(h){ return h.trim().toLowerCase(); });
+      const idx = CSV_HEADERS.map(function(h){ return header.indexOf(h.toLowerCase()); });
+      let added = 0;
+      for(let i=1;i<lines.length;i++){
+        const cells = parseCsvLine(lines[i]);
+        const l = {id:uid()};
+        CSV_FIELD_MAP.forEach(function(f, k){
+          const ci = idx[k];
+          l[f] = ci>=0 && cells[ci]!==undefined? cells[ci].trim() : '';
+        });
+        if(!l.status || !STATUS_LIST.includes(l.status)) l.status = 'Novo lead';
+        if(!l.data_entrada) l.data_entrada = new Date().toISOString().slice(0,10);
+        ensureLeadShape(l);
+        leads.push(l);
+        added++;
+      }
+      if(!confirm('Encontrei '+added+' linha(s) no CSV. Adicionar esses leads à base atual?')){
+        e.target.value=''; return;
+      }
+      renderLeadsTable();
+      if(leadView==='kanban') renderKanban();
+      saveAll();
+      alert(added+' lead(s) importado(s) com sucesso.');
+    }catch(err){
+      alert('Não foi possível ler esse arquivo como CSV válido. Use o botão "Exportar CSV" para ver o formato esperado.');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
+});
+
 function renderLeadsTable(){
   renderStaleAlerts();
   const tbody = document.querySelector('#leadsTable tbody');
@@ -771,15 +979,15 @@ function renderLeadsTable(){
     });
   }
   if(!visible.length){
-    tbody.innerHTML = '<tr><td colspan="15" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="16" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
     return;
   }
   tbody.innerHTML = visible.slice().sort(function(a,b){ return (b.data_entrada||'').localeCompare(a.data_entrada||''); }).map(function(l){
-    const isStale = !TERMINAL_STATUSES.includes(l.status) && (function(){ const d=daysSince(l.data_entrada); return d!==null && d>=3; })();
+    const isStale = !TERMINAL_STATUSES.includes(l.status) && daysInCurrentStatus(l)>=3;
     const isDup = normalizePhone(l.telefone) && phoneCounts[normalizePhone(l.telefone)]>1;
     const rowStyle = isStale? ' style="border-left:3px solid var(--amber);"' : '';
     let alertsHtml = '';
-    if(isStale) alertsHtml += '<span title="Parado há '+daysSince(l.data_entrada)+' dias sem avançar" style="margin-right:3px;">⏱️</span>';
+    if(isStale) alertsHtml += '<span title="Parado há '+daysInCurrentStatus(l)+' dias sem avançar" style="margin-right:3px;">⏱️</span>';
     if(isDup) alertsHtml += '<span title="Telefone repetido em mais de um lead">👥</span>';
     return '<tr data-id="'+l.id+'"'+rowStyle+'>'+
       '<td>'+alertsHtml+'</td>'+
@@ -796,6 +1004,7 @@ function renderLeadsTable(){
       '<td class="num"><input type="number" data-f="valor_venda" value="'+(l.valor_venda||'')+'" placeholder="R$"></td>'+
       '<td><select data-f="motivo_perda"><option value="">—</option>'+optionsHtml(config.motivos_perda,l.motivo_perda)+'</select></td>'+
       '<td><select data-f="responsavel"><option value="">—</option>'+optionsHtml(config.responsaveis,l.responsavel)+'</select></td>'+
+      '<td><input type="text" data-f="observacao" value="'+(l.observacao||'').replace(/"/g,'&quot;')+'" placeholder="Anotação livre" style="min-width:140px;"></td>'+
       '<td><button class="del-btn" title="Excluir lead">✕</button></td></tr>';
   }).join('');
 }
@@ -810,7 +1019,8 @@ function onLeadCellChange(e){
   const id = tr.dataset.id;
   const field = e.target.dataset.f; if(!field) return;
   const lead = leads.find(function(l){ return l.id===id; }); if(!lead) return;
-  lead[field] = e.target.value;
+  if(field==='status'){ setLeadStatus(lead, e.target.value); }
+  else{ lead[field] = e.target.value; }
   saveAll();
 }
 document.querySelector('#leadsTable tbody').addEventListener('click', function(e){
@@ -820,7 +1030,9 @@ document.querySelector('#leadsTable tbody').addEventListener('click', function(e
   renderLeadsTable(); saveAll();
 });
 document.getElementById('btnAddLead').addEventListener('click', function(){
-  leads.unshift({id:uid(), data_entrada:new Date().toISOString().slice(0,10), nome:'', telefone:'', procedimento:'', origem:'', campanha:'', criativo:'', status:'Novo lead', qualidade:'', data_agendamento:'', valor_venda:'', motivo_perda:'', responsavel:''});
+  const l = {id:uid(), data_entrada:new Date().toISOString().slice(0,10), nome:'', telefone:'', procedimento:'', origem:'', campanha:'', criativo:'', status:'Novo lead', qualidade:'', data_agendamento:'', valor_venda:'', motivo_perda:'', responsavel:'', observacao:''};
+  ensureLeadShape(l);
+  leads.unshift(l);
   renderLeadsTable(); saveAll();
 });
 
