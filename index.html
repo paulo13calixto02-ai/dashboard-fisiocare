@@ -131,6 +131,12 @@ td.num input{text-align:right;}
 .evo-bar-fill.vendas{background:var(--amber);}
 .evo-n{width:22px;text-align:right;color:var(--ink-soft);font-size:11px;}
 .evo-invest{text-align:right;color:var(--ink-soft);}
+.stale-item{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--border);font-size:13px;}
+.stale-item:last-child{border-bottom:none;}
+.stale-item .nm{font-weight:600;flex:1;}
+.stale-item .ph{color:var(--ink-soft);font-size:12px;}
+.stale-item .dias{color:var(--amber);font-size:12px;font-weight:600;white-space:nowrap;}
+.stale-item a{text-decoration:none;font-size:15px;}
 .conn-banner{font-size:12px;padding:8px 12px;border-radius:8px;margin-bottom:16px;border:1px solid var(--border);}
 .conn-banner.error{color:var(--danger);border-color:var(--danger);}
 </style>
@@ -161,7 +167,7 @@ td.num input{text-align:right;}
 
   <div class="tabs">
     <button class="tab-btn active" data-tab="dashboard">Dashboard</button>
-    <button class="tab-btn" data-tab="leads">Base de Leads</button>
+    <button class="tab-btn" data-tab="leads" id="tabBtnLeads">Base de Leads<span id="staleBadge" style="display:none;background:var(--amber);color:#1A1200;font-size:10.5px;font-weight:700;border-radius:10px;padding:1px 6px;margin-left:6px;"></span></button>
     <button class="tab-btn" data-tab="invest">Investimentos</button>
     <button class="tab-btn" data-tab="config">Configurações</button>
     <button class="tab-btn" data-tab="clientes">Clientes</button>
@@ -174,6 +180,11 @@ td.num input{text-align:right;}
       <div><label>Campanha</label><select id="fCampanha"></select></div>
       <div><label>Responsável</label><select id="fResponsavel"></select></div>
       <button class="btn ghost reset-btn" id="btnResetFiltros">Limpar filtros</button>
+    </div>
+    <div class="section" id="staleAlertSection" style="display:none;border-color:var(--amber);">
+      <h2>⏱️ Leads que precisam de retorno</h2>
+      <div class="desc">Parados no mesmo status há 3 dias ou mais, sem venda, perda ou registro de não comparecimento (independe dos filtros acima).</div>
+      <div id="staleAlertBox"></div>
     </div>
     <div class="kpi-grid" id="kpiGrid"></div>
     <div class="section">
@@ -650,6 +661,7 @@ function renderDashboard(){
   }
 
   renderEvolution();
+  renderStaleAlerts();
 }
 
 function weekStart(dateStr){
@@ -714,7 +726,37 @@ function daysSince(dateStr){
   if(isNaN(d)) return null;
   return Math.floor((Date.now()-d.getTime())/86400000);
 }
+function getStaleLeads(){
+  return leads.filter(function(l){
+    if(TERMINAL_STATUSES.includes(l.status)) return false;
+    const d = daysSince(l.data_entrada);
+    return d!==null && d>=3;
+  }).sort(function(a,b){ return daysSince(b.data_entrada)-daysSince(a.data_entrada); });
+}
+function renderStaleAlerts(){
+  const stale = getStaleLeads();
+  const badge = document.getElementById('staleBadge');
+  const section = document.getElementById('staleAlertSection');
+  const box = document.getElementById('staleAlertBox');
+  if(stale.length){
+    badge.textContent = stale.length;
+    badge.style.display = '';
+    section.style.display = '';
+    box.innerHTML = stale.map(function(l){
+      const d = daysSince(l.data_entrada);
+      return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">'+
+        '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — '+(l.status)+' há '+d+' dia'+(d===1?'':'s')+(l.responsavel? (' · '+l.responsavel):'')+'</span>'+
+        (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
+        '</div>';
+    }).join('');
+  }else{
+    badge.style.display = 'none';
+    section.style.display = 'none';
+    box.innerHTML = '';
+  }
+}
 function renderLeadsTable(){
+  renderStaleAlerts();
   const tbody = document.querySelector('#leadsTable tbody');
   const q = leadSearch.trim().toLowerCase();
   const phoneCounts = {};
