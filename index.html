@@ -168,21 +168,37 @@ td.num input{text-align:right;}
 <div class="app" id="appRoot" style="display:none;">
 
 <div id="leadModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;padding:20px;">
-  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;max-width:440px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow);">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;max-width:480px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow);">
     <h2 style="margin-bottom:14px;">Novo lead</h2>
     <form id="leadModalForm">
-      <div class="config-field" style="margin-bottom:12px;">
-        <label>Nome</label>
-        <input type="text" id="qlNome" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;" autofocus>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Nome</label>
+          <input type="text" id="qlNome" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;" autofocus>
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Telefone (WhatsApp)</label>
+          <input type="text" id="qlTelefone" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+        </div>
       </div>
-      <div class="config-field" style="margin-bottom:12px;">
-        <label>Telefone (WhatsApp)</label>
-        <input type="text" id="qlTelefone" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Data de entrada</label>
+          <input type="date" id="qlDataEntrada" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Status</label>
+          <select id="qlStatus" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
         <div class="config-field" style="margin-bottom:0;">
           <label>Procedimento</label>
           <select id="qlProcedimento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Qualidade</label>
+          <select id="qlQualidade" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
         </div>
         <div class="config-field" style="margin-bottom:0;">
           <label>Origem</label>
@@ -193,8 +209,22 @@ td.num input{text-align:right;}
           <select id="qlCampanha" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
         </div>
         <div class="config-field" style="margin-bottom:0;">
+          <label>Criativo</label>
+          <select id="qlCriativo" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
           <label>Responsável</label>
           <select id="qlResponsavel" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Data de agendamento</label>
+          <input type="date" id="qlDataAgendamento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Data de retorno</label>
+          <input type="date" id="qlDataRetorno" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
         </div>
       </div>
       <div class="config-field" style="margin-bottom:12px;">
@@ -1417,9 +1447,16 @@ function openLeadModal(){
   fillSelect(document.getElementById('qlProcedimento'), config.procedimentos, 'Selecione…');
   fillSelect(document.getElementById('qlOrigem'), config.origens, 'Selecione…');
   fillSelect(document.getElementById('qlCampanha'), config.campanhas, 'Selecione…');
+  fillSelect(document.getElementById('qlCriativo'), config.criativos, 'Selecione…');
   fillSelect(document.getElementById('qlResponsavel'), config.responsaveis, 'Selecione…');
+  fillSelect(document.getElementById('qlStatus'), getStatusList(), null);
+  fillSelect(document.getElementById('qlQualidade'), QUALIDADE_LIST, 'Selecione…');
+  document.getElementById('qlStatus').value = 'Novo lead';
   document.getElementById('qlNome').value = '';
   document.getElementById('qlTelefone').value = '';
+  document.getElementById('qlDataEntrada').value = new Date().toISOString().slice(0,10);
+  document.getElementById('qlDataAgendamento').value = '';
+  document.getElementById('qlDataRetorno').value = '';
   document.getElementById('qlObservacao').value = '';
   document.getElementById('leadModalOverlay').style.display = 'flex';
   document.getElementById('qlNome').focus();
@@ -1435,13 +1472,18 @@ document.getElementById('leadModalOverlay').addEventListener('click', function(e
 document.getElementById('leadModalForm').addEventListener('submit', function(e){
   e.preventDefault();
   const l = {
-    id:uid(), data_entrada:new Date().toISOString().slice(0,10),
+    id:uid(),
+    data_entrada: document.getElementById('qlDataEntrada').value || new Date().toISOString().slice(0,10),
     nome: document.getElementById('qlNome').value.trim(),
     telefone: document.getElementById('qlTelefone').value.trim(),
     procedimento: document.getElementById('qlProcedimento').value,
     origem: document.getElementById('qlOrigem').value,
     campanha: document.getElementById('qlCampanha').value,
-    criativo: '', status:'Novo lead', qualidade:'', data_agendamento:'', data_retorno:'',
+    criativo: document.getElementById('qlCriativo').value,
+    status: document.getElementById('qlStatus').value || 'Novo lead',
+    qualidade: document.getElementById('qlQualidade').value,
+    data_agendamento: document.getElementById('qlDataAgendamento').value,
+    data_retorno: document.getElementById('qlDataRetorno').value,
     valor_venda:'', motivo_perda:'',
     responsavel: document.getElementById('qlResponsavel').value,
     observacao: document.getElementById('qlObservacao').value.trim()
