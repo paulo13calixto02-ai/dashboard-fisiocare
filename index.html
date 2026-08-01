@@ -238,25 +238,30 @@ td.num input{text-align:right;}
         <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ldConsultaPaga" style="width:auto;"> Consulta paga</label>
       </div>
       <div class="config-field" style="margin-bottom:0;"><label>Valor da consulta</label><input type="number" id="ldValorConsulta" placeholder="R$" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
+      <div class="config-field" style="margin-bottom:0;">
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ldPausarLembretes" style="width:auto;"> Parar lembretes</label>
+      </div>
     </div>
 
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
     <h3 style="font-size:14px;margin-bottom:8px;">📞 Histórico de contatos</h3>
     <div id="ldCallLog" style="margin-bottom:10px;"></div>
+    <div class="config-field" style="margin-bottom:10px;">
+      <label>Data de retorno agendada</label>
+      <div class="hint">Edite livremente aqui a qualquer momento — não precisa registrar um contato para mudar essa data.</div>
+      <input type="date" id="ldCallNext" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+    </div>
     <div style="background:var(--surface-alt);border-radius:8px;padding:10px;">
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
-        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Consegui falar?</label>
-          <select id="ldCallDone" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;">
-            <option value="sim">Sim, falei</option>
-            <option value="nao">Não consegui</option>
-          </select>
-        </div>
-        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Próximo retorno</label>
-          <input type="date" id="ldCallNext" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;">
-        </div>
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Consegui falar?</label>
+        <select id="ldCallDone" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;">
+          <option value="sim">Sim, falei</option>
+          <option value="nao">Não consegui</option>
+        </select>
       </div>
       <input type="text" id="ldCallNote" placeholder="Anotação sobre a ligação (opcional)" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;margin-bottom:8px;">
       <button type="button" class="btn small" id="ldCallAdd">+ Registrar contato de hoje</button>
+      <div class="hint" style="margin-top:6px;">Isso salva no histórico usando a data de retorno preenchida acima.</div>
     </div>
 
     <div style="display:flex;justify-content:space-between;margin-top:20px;">
@@ -560,6 +565,7 @@ function ensureLeadShape(l){
   if(!Array.isArray(l.contatos)) l.contatos = [];
   if(l.consulta_paga===undefined) l.consulta_paga = false;
   if(l.valor_consulta===undefined) l.valor_consulta = '';
+  if(l.lembretes_pausados===undefined) l.lembretes_pausados = false;
   if(!Array.isArray(l.status_history) || !l.status_history.length){
     l.status_history = [{status:l.status||'Novo lead', date:(l.data_entrada||new Date().toISOString().slice(0,10))}];
   }
@@ -986,6 +992,7 @@ function daysSince(dateStr){
 function getStaleLeads(){
   return leads.filter(function(l){
     if(TERMINAL_STATUSES.includes(l.status)) return false;
+    if(l.lembretes_pausados) return false;
     return daysInCurrentStatus(l)>=3;
   }).sort(function(a,b){ return daysInCurrentStatus(b)-daysInCurrentStatus(a); });
 }
@@ -1004,6 +1011,7 @@ function renderStaleAlerts(){
         '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — '+(l.status)+' há '+d+' dia'+(d===1?'':'s')+(l.responsavel? (' · '+l.responsavel):'')+'</span>'+
         (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
         '<button type="button" class="btn small ghost" data-editid="'+l.id+'">📞 Registrar contato</button>'+
+        '<button type="button" class="btn small ghost" data-pauseid="'+l.id+'" title="Fora da região, não responde mais, etc.">🚫 Parar lembretes</button>'+
         '</div>';
     }).join('');
   }else{
@@ -1017,6 +1025,7 @@ function getDueReminders(){
   return leads.filter(function(l){
     if(!l.data_retorno) return false;
     if(TERMINAL_STATUSES.includes(l.status)) return false;
+    if(l.lembretes_pausados) return false;
     const d = daysSince(l.data_retorno);
     return d!==null && d>=0;
   }).sort(function(a,b){ return (a.data_retorno||'').localeCompare(b.data_retorno||''); });
@@ -1036,6 +1045,7 @@ function renderReminders(){
         '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — pediu retorno em '+dLabel+' ('+when+')'+(l.observacao? (' · "'+l.observacao+'"'):'')+'</span>'+
         (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
         '<button type="button" class="btn small ghost" data-editid="'+l.id+'">📞 Registrar contato</button>'+
+        '<button type="button" class="btn small ghost" data-pauseid="'+l.id+'" title="Fora da região, não responde mais, etc.">🚫 Parar lembretes</button>'+
         '</div>';
     }).join('');
   }else{
@@ -1046,6 +1056,14 @@ function renderReminders(){
 let leadView = 'table';
 document.addEventListener('click', function(e){
   if(e.target.dataset && e.target.dataset.editid){ openLeadDetail(e.target.dataset.editid); }
+  if(e.target.dataset && e.target.dataset.pauseid){
+    const l = leads.find(function(x){ return x.id===e.target.dataset.pauseid; });
+    if(l){
+      l.lembretes_pausados = true;
+      saveAll();
+      renderStaleAlerts();
+    }
+  }
 });
 function setLeadView(v){
   leadView = v;
@@ -1374,6 +1392,7 @@ function openLeadDetail(id){
   fillSelect(document.getElementById('ldResponsavel'), config.responsaveis, '—'); document.getElementById('ldResponsavel').value = l.responsavel||'';
   document.getElementById('ldObservacao').value = l.observacao||'';
   document.getElementById('ldConsultaPaga').checked = !!l.consulta_paga;
+  document.getElementById('ldPausarLembretes').checked = !!l.lembretes_pausados;
   document.getElementById('ldValorConsulta').value = l.valor_consulta||'';
   document.getElementById('ldCallNext').value = l.data_retorno||'';
   document.getElementById('ldCallNote').value = '';
@@ -1390,7 +1409,9 @@ function renderCallLog(l){
     box.innerHTML = '<div class="empty-note" style="padding:4px 0;">Nenhum contato registrado ainda.</div>';
     return;
   }
-  box.innerHTML = l.contatos.slice().reverse().map(function(c){
+  const withIndex = l.contatos.map(function(c,i){ return {c:c, i:i}; }).reverse();
+  box.innerHTML = withIndex.map(function(item){
+    const c = item.c;
     const dParts = (c.data||'').split('-');
     const dLabel = dParts.length===3? (dParts[2]+'/'+dParts[1]) : c.data;
     let line = '<b>'+dLabel+'</b> — '+(c.feito? '✅ falei com o lead' : '❌ não consegui falar');
@@ -1399,8 +1420,19 @@ function renderCallLog(l){
       line += ' · próximo retorno: '+pParts[2]+'/'+pParts[1];
     }
     if(c.nota) line += ' · "'+c.nota+'"';
-    return '<div style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border);">'+line+'</div>';
+    return '<div style="display:flex;align-items:center;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border);">'+
+      '<span style="flex:1;">'+line+'</span>'+
+      '<button type="button" class="del-btn" data-call-idx="'+item.i+'" title="Excluir este registro">✕</button>'+
+      '</div>';
   }).join('');
+  box.querySelectorAll('[data-call-idx]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const idx = Number(btn.dataset.callIdx);
+      l.contatos.splice(idx,1);
+      renderCallLog(l);
+      saveAll();
+    });
+  });
 }
 document.getElementById('ldClose').addEventListener('click', closeLeadDetail);
 document.getElementById('leadDetailOverlay').addEventListener('click', function(e){
@@ -1417,10 +1449,14 @@ document.getElementById('ldCallAdd').addEventListener('click', function(){
   };
   l.contatos.push(entry);
   l.data_retorno = entry.proxima;
-  if(entry.nota) l.observacao = l.observacao? (l.observacao+' | '+entry.nota) : entry.nota;
+  if(entry.nota){
+    l.observacao = l.observacao? (l.observacao+' | '+entry.nota) : entry.nota;
+    document.getElementById('ldObservacao').value = l.observacao;
+  }
   document.getElementById('ldCallNote').value = '';
   renderCallLog(l);
   saveAll();
+  renderStaleAlerts();
 });
 document.getElementById('ldSave').addEventListener('click', function(){
   const l = leads.find(function(x){ return x.id===ldCurrentId; }); if(!l) return;
@@ -1439,6 +1475,7 @@ document.getElementById('ldSave').addEventListener('click', function(){
   l.responsavel = document.getElementById('ldResponsavel').value;
   l.observacao = document.getElementById('ldObservacao').value.trim();
   l.consulta_paga = document.getElementById('ldConsultaPaga').checked;
+  l.lembretes_pausados = document.getElementById('ldPausarLembretes').checked;
   l.valor_consulta = document.getElementById('ldValorConsulta').value;
   l.data_retorno = document.getElementById('ldCallNext').value;
   renderLeadsTable();
