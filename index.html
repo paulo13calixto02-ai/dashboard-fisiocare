@@ -139,7 +139,9 @@ td.num input{text-align:right;}
 .stale-item a{text-decoration:none;font-size:15px;}
 .conn-banner{font-size:12px;padding:8px 12px;border-radius:8px;margin-bottom:16px;border:1px solid var(--border);}
 .conn-banner.error{color:var(--danger);border-color:var(--danger);}
-.kanban-cols{display:flex;gap:12px;align-items:flex-start;min-width:max-content;padding-bottom:8px;}
+.kanban-cols{display:flex;gap:12px;align-items:flex-start;min-width:max-content;padding-bottom:8px;touch-action:pan-x;}
+#kanbanWrap{cursor:grab;}
+#kanbanWrap.panning{cursor:grabbing;user-select:none;}
 .kanban-col{width:230px;flex-shrink:0;background:var(--surface-alt);border-radius:10px;border:1px solid var(--border);}
 .kanban-col-head{padding:9px 10px;font-size:12px;font-weight:700;color:var(--ink);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
 .kanban-col-body{padding:8px;display:flex;flex-direction:column;gap:8px;min-height:60px;}
@@ -164,6 +166,48 @@ td.num input{text-align:right;}
   <div id="lockError" style="color:var(--danger);font-size:12.5px;height:16px;"></div>
 </div>
 <div class="app" id="appRoot" style="display:none;">
+
+<div id="leadModalOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;max-width:440px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:var(--shadow);">
+    <h2 style="margin-bottom:14px;">Novo lead</h2>
+    <form id="leadModalForm">
+      <div class="config-field" style="margin-bottom:12px;">
+        <label>Nome</label>
+        <input type="text" id="qlNome" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;" autofocus>
+      </div>
+      <div class="config-field" style="margin-bottom:12px;">
+        <label>Telefone (WhatsApp)</label>
+        <input type="text" id="qlTelefone" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Procedimento</label>
+          <select id="qlProcedimento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Origem</label>
+          <select id="qlOrigem" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Campanha</label>
+          <select id="qlCampanha" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Responsável</label>
+          <select id="qlResponsavel" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        </div>
+      </div>
+      <div class="config-field" style="margin-bottom:12px;">
+        <label>Observação (opcional)</label>
+        <input type="text" id="qlObservacao" placeholder='Ex: "pediu pra chamar segunda"' style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+        <button type="button" class="btn ghost" id="qlCancel">Cancelar</button>
+        <button type="submit" class="btn">Salvar lead</button>
+      </div>
+    </form>
+  </div>
+</div>
 
   <div class="header">
     <div>
@@ -197,6 +241,11 @@ td.num input{text-align:right;}
       <h2>⏱️ Leads que precisam de retorno</h2>
       <div class="desc">Parados no mesmo status há 3 dias ou mais, sem venda, perda ou registro de não comparecimento (independe dos filtros acima).</div>
       <div id="staleAlertBox"></div>
+    </div>
+    <div class="section" id="reminderSection" style="display:none;border-color:var(--teal);">
+      <h2>📅 Retornos agendados</h2>
+      <div class="desc">Leads com data de "retorno em" marcada para hoje ou já vencida — o que a pessoa pediu (ex: "me chama segunda") (independe dos filtros acima).</div>
+      <div id="reminderBox"></div>
     </div>
     <div class="kpi-grid" id="kpiGrid"></div>
     <div id="goalGapBox" style="margin:-14px 0 22px;"></div>
@@ -255,7 +304,7 @@ td.num input{text-align:right;}
       </div>
       <div class="table-wrap" id="leadsTableWrap">
         <table id="leadsTable">
-          <thead><tr><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
+          <thead><tr><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Retorno em</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -302,6 +351,11 @@ td.num input{text-align:right;}
           <div class="config-field"><label>Procedimentos</label><textarea id="cfgProcedimentos"></textarea></div>
           <div class="config-field"><label>Campanhas</label><textarea id="cfgCampanhas"></textarea></div>
           <div class="config-field"><label>Criativos</label><textarea id="cfgCriativos"></textarea></div>
+          <div class="config-field">
+            <label>Status adicionais</label>
+            <div class="hint">Além dos status padrão do funil (Novo lead, Qualificado, Agendado, Venda realizada etc., que não podem ser removidos daqui), adicione status próprios — ex: "Chamar novamente", "Aguardando resposta do plano". Eles entram nos menus e no Kanban, e contam como "em andamento" para os alertas de lead parado.</div>
+            <textarea id="cfgStatusExtra"></textarea>
+          </div>
         </div>
         <div>
           <div class="config-field"><label>Responsáveis pelo atendimento</label><textarea id="cfgResponsaveis"></textarea></div>
@@ -389,8 +443,12 @@ async function sbSet(key, value){
   if(!res.ok) throw new Error('Supabase SET '+res.status+': '+await res.text());
 }
 
-const STATUS_LIST = ["Novo lead","Sem resposta","Em atendimento","Qualificado","Agendado","Compareceu","Venda realizada","Não compareceu","Perdido","Inválido ou duplicado"];
+const CORE_STATUS_LIST = ["Novo lead","Sem resposta","Em atendimento","Qualificado","Agendado","Compareceu","Venda realizada","Não compareceu","Perdido","Inválido ou duplicado"];
+function getStatusList(){
+  return CORE_STATUS_LIST.concat((config.status_extra||[]).filter(function(s){ return !CORE_STATUS_LIST.includes(s); }));
+}
 const STAGE_MAP = {"Novo lead":0,"Sem resposta":0,"Em atendimento":1,"Qualificado":2,"Agendado":3,"Compareceu":4,"Venda realizada":5,"Não compareceu":3,"Perdido":1,"Inválido ou duplicado":-1};
+function stageOf(status){ return STAGE_MAP[status]!==undefined? STAGE_MAP[status] : 1; } // custom statuses count as "respondido"
 const QUALIDADE_LIST = ["A","B","C","Inválido"];
 const QUALIDADE_COLOR = {A:"#3D8361", B:"#C97A2B", C:"#B23A48", "Inválido":"#B7B2A2"};
 const PLATAFORMAS = ["Meta Ads","Google Ads","TikTok Ads","Outra"];
@@ -398,6 +456,7 @@ const PLATAFORMAS = ["Meta Ads","Google Ads","TikTok Ads","Outra"];
 const DEFAULT_CONFIG = {
   meta_faturamento_padrao: 25000,
   metas_por_mes: {},
+  status_extra: ["Chamar novamente"],
   procedimentos: ["Fisioterapia - Pacote 12","Fisioterapia - Pacote 18","Fisioterapia - Pacote 24","Pilates","Consulta Fisioterapia"],
   campanhas: ["Pilates Julho","Fisioterapia Julho"],
   criativos: ["Massagem nos pés","Atendimento Domicilio","Massagem nos pés - Fernando","Vídeo da Clínica","Tendão de aquiles"],
@@ -428,6 +487,7 @@ function seedInvest(){
 function uid(){ return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8); }
 function ensureLeadShape(l){
   if(l.observacao===undefined) l.observacao = '';
+  if(l.data_retorno===undefined) l.data_retorno = '';
   if(!Array.isArray(l.status_history) || !l.status_history.length){
     l.status_history = [{status:l.status||'Novo lead', date:(l.data_entrada||new Date().toISOString().slice(0,10))}];
   }
@@ -484,6 +544,7 @@ async function loadAll(){
   }catch(e){ config = JSON.parse(JSON.stringify(DEFAULT_CONFIG)); ok=false; errMsg = e.message; }
   if(!config.metas_por_mes) config.metas_por_mes = {};
   if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
+  if(!config.status_extra) config.status_extra = DEFAULT_CONFIG.status_extra.slice();
   leads.forEach(function(l){ ensureLeadShape(l); });
   const banner = document.getElementById('connBanner');
   if(ok){
@@ -604,7 +665,7 @@ function renderDashboard(){
   refreshFilterOptions();
   const fl = getFilteredLeads();
   const fi = getFilteredInvest();
-  const validLeads = fl.filter(function(l){ return STAGE_MAP[l.status]!==-1; });
+  const validLeads = fl.filter(function(l){ return stageOf(l.status)!==-1; });
 
   const totalInvest = fi.reduce(function(s,i){ return s+(Number(i.investimento)||0); },0);
   const vendas = fl.filter(function(l){ return l.status==='Venda realizada'; });
@@ -640,15 +701,17 @@ function renderDashboard(){
   const allTimeVendas = leads.filter(function(l){ return l.status==='Venda realizada' && Number(l.valor_venda)>0; });
   const allTimeTicket = allTimeVendas.length? allTimeVendas.reduce(function(s,l){ return s+Number(l.valor_venda); },0)/allTimeVendas.length : 0;
   const ticketToUse = (vendas.length && faturamento>0)? (faturamento/vendas.length) : allTimeTicket;
+  const gaugePct = metaFat? Math.min(100, faturamento/metaFat*100) : 0;
+  const gaugeHtml = metaFat? ('<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:11px;color:var(--ink-soft);margin-bottom:4px;"><span>'+fmtMoney(faturamento)+'</span><span>'+fmtMoney(metaFat)+'</span></div><div style="background:var(--surface-alt);border-radius:8px;height:16px;overflow:hidden;border:1px solid var(--border);"><div style="height:100%;width:'+gaugePct+'%;background:linear-gradient(90deg,var(--teal-deep),var(--teal),'+(gaugePct>=100?'var(--success)':'var(--amber)')+');border-radius:8px;transition:width .5s ease;"></div></div></div>') : '';
   if(!metaFat){
     gapBox.innerHTML = '';
   }else if(gap<=0){
-    gapBox.innerHTML = '<div class="conn-banner" style="border-color:var(--success);color:var(--success);">🎉 Meta batida neste período! Faturou '+fmtMoney(faturamento)+' contra uma meta de '+fmtMoney(metaFat)+'.</div>';
+    gapBox.innerHTML = gaugeHtml+'<div class="conn-banner" style="border-color:var(--success);color:var(--success);">🎉 Meta batida neste período! Faturou '+fmtMoney(faturamento)+' contra uma meta de '+fmtMoney(metaFat)+'.</div>';
   }else if(ticketToUse>0){
     const vendasNecessarias = Math.ceil(gap/ticketToUse);
-    gapBox.innerHTML = '<div class="conn-banner" style="border-color:var(--amber);color:var(--amber);">Faltam '+fmtMoney(gap)+' para bater a meta — no ritmo atual (ticket médio de '+fmtMoney(ticketToUse)+') são aproximadamente <b>'+vendasNecessarias+' venda'+(vendasNecessarias===1?'':'s')+'</b> até lá.</div>';
+    gapBox.innerHTML = gaugeHtml+'<div class="conn-banner" style="border-color:var(--amber);color:var(--amber);">Faltam '+fmtMoney(gap)+' para bater a meta — no ritmo atual (ticket médio de '+fmtMoney(ticketToUse)+') são aproximadamente <b>'+vendasNecessarias+' venda'+(vendasNecessarias===1?'':'s')+'</b> até lá.</div>';
   }else{
-    gapBox.innerHTML = '<div class="conn-banner" style="border-color:var(--amber);color:var(--amber);">Faltam '+fmtMoney(gap)+' para bater a meta (ainda sem vendas registradas para calcular o ticket médio).</div>';
+    gapBox.innerHTML = gaugeHtml+'<div class="conn-banner" style="border-color:var(--amber);color:var(--amber);">Faltam '+fmtMoney(gap)+' para bater a meta (ainda sem vendas registradas para calcular o ticket médio).</div>';
   }
 
   const stages = [
@@ -660,17 +723,12 @@ function renderDashboard(){
     {label:'Vendas', min:5}
   ];
   const base = validLeads.length || 1;
-  const counts = stages.map(function(s){ return validLeads.filter(function(l){ return STAGE_MAP[l.status]>=s.min; }).length; });
+  const counts = stages.map(function(s){ return validLeads.filter(function(l){ return stageOf(l.status)>=s.min; }).length; });
   const fb = document.getElementById('funnelBox');
   if(!validLeads.length){
     fb.innerHTML = '<div class="empty-note">Nenhum lead válido no período selecionado.</div>';
   }else{
-    fb.innerHTML = stages.map(function(s,i){
-      const c = counts[i];
-      const pct = (c/base*100);
-      const conv = i===0? 100 : (counts[0]? c/counts[0]*100 : 0);
-      return '<div class="funnel-row"><div class="stage-label">'+s.label+'</div><div class="funnel-bar-track"><div class="funnel-bar-fill" style="width:'+pct+'%"></div></div><div class="nums"><b>'+c+'</b> · '+fmtPct(conv)+' do total</div></div>';
-    }).join('');
+    fb.innerHTML = buildFunnelSvg(stages, counts, base);
   }
 
   const qb = document.getElementById('qualityBox');
@@ -705,10 +763,10 @@ function renderDashboard(){
     ct.innerHTML = '<tr><td colspan="9" class="empty-note">Sem dados de criativo no período.</td></tr>';
   }else{
     ct.innerHTML = creatives.map(function(cr){
-      const crLeads = fl.filter(function(l){ return l.criativo===cr && STAGE_MAP[l.status]!==-1; });
+      const crLeads = fl.filter(function(l){ return l.criativo===cr && stageOf(l.status)!==-1; });
       const crInvest = fi.filter(function(i){ return i.criativo===cr; }).reduce(function(s,i){ return s+(Number(i.investimento)||0); },0);
       const crAB = crLeads.filter(function(l){ return l.qualidade==='A'||l.qualidade==='B'; }).length;
-      const crAgend = crLeads.filter(function(l){ return STAGE_MAP[l.status]>=3; }).length;
+      const crAgend = crLeads.filter(function(l){ return stageOf(l.status)>=3; }).length;
       const crVendas = crLeads.filter(function(l){ return l.status==='Venda realizada'; });
       const crFat = crVendas.reduce(function(s,l){ return s+(Number(l.valor_venda)||0); },0);
       const crCpl = crLeads.length? crInvest/crLeads.length : 0;
@@ -721,6 +779,33 @@ function renderDashboard(){
   renderStaleAlerts();
 }
 
+function lerpColor(hexA, hexB, t){
+  const a = [parseInt(hexA.slice(0,2),16), parseInt(hexA.slice(2,4),16), parseInt(hexA.slice(4,6),16)];
+  const b = [parseInt(hexB.slice(0,2),16), parseInt(hexB.slice(2,4),16), parseInt(hexB.slice(4,6),16)];
+  const c = a.map(function(v,i){ return Math.round(v + (b[i]-v)*t); });
+  return '#'+c.map(function(v){ return v.toString(16).padStart(2,'0'); }).join('');
+}
+function buildFunnelSvg(stages, counts, base){
+  const bandH = 52, gap = 4, maxShapeW = 300, cx = 165, totalW = 620;
+  const totalH = stages.length*(bandH+gap)-gap;
+  let shapes = '';
+  stages.forEach(function(s,i){
+    const topW = Math.max((counts[i]/base)*maxShapeW, counts[i]>0?10:0);
+    const nextCount = i<stages.length-1? counts[i+1] : counts[i];
+    const botW = Math.max((nextCount/base)*maxShapeW, nextCount>0?10:0);
+    const y = i*(bandH+gap);
+    const color = lerpColor('1E5347','E3A85E', stages.length>1? i/(stages.length-1) : 0);
+    const x1=cx-topW/2, x2=cx+topW/2, x3=cx+botW/2, x4=cx-botW/2;
+    shapes += '<path d="M'+x1+','+y+' L'+x2+','+y+' L'+x3+','+(y+bandH)+' L'+x4+','+(y+bandH)+' Z" fill="'+color+'" opacity="0.92"></path>';
+    const c = counts[i];
+    const conv = i===0? 100 : (counts[0]? c/counts[0]*100 : 0);
+    const midY = y+bandH/2;
+    shapes += '<text x="'+(cx)+'" y="'+(midY+4)+'" text-anchor="middle" font-size="14" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px;">'+c+'</text>';
+    shapes += '<text x="340" y="'+(midY-3)+'" font-size="12.5" font-weight="600" fill="var(--ink)" style="font-family:inherit;">'+s.label+'</text>';
+    shapes += '<text x="340" y="'+(midY+13)+'" font-size="11" fill="var(--ink-soft)" style="font-family:inherit;">'+fmtPct(conv)+' do total</text>';
+  });
+  return '<svg viewBox="0 0 '+totalW+' '+totalH+'" style="width:100%;height:auto;max-width:520px;display:block;margin:0 auto;">'+shapes+'</svg>';
+}
 function weekStart(dateStr){
   const d = new Date(dateStr+'T00:00:00');
   if(isNaN(d)) return null;
@@ -734,7 +819,7 @@ function renderEvolution(){
     if(filters.procedimento && l.procedimento!==filters.procedimento) return false;
     if(filters.campanha && l.campanha!==filters.campanha) return false;
     if(filters.responsavel && l.responsavel!==filters.responsavel) return false;
-    return STAGE_MAP[l.status]!==-1;
+    return stageOf(l.status)!==-1;
   });
   const investEv = invest.filter(function(i){
     if(filters.campanha && i.campanha!==filters.campanha) return false;
@@ -810,6 +895,36 @@ function renderStaleAlerts(){
     section.style.display = 'none';
     box.innerHTML = '';
   }
+  renderReminders();
+}
+function getDueReminders(){
+  return leads.filter(function(l){
+    if(!l.data_retorno) return false;
+    if(TERMINAL_STATUSES.includes(l.status)) return false;
+    const d = daysSince(l.data_retorno);
+    return d!==null && d>=0;
+  }).sort(function(a,b){ return (a.data_retorno||'').localeCompare(b.data_retorno||''); });
+}
+function renderReminders(){
+  const due = getDueReminders();
+  const section = document.getElementById('reminderSection');
+  const box = document.getElementById('reminderBox');
+  if(due.length){
+    section.style.display = '';
+    box.innerHTML = due.map(function(l){
+      const d = daysSince(l.data_retorno);
+      const when = d===0? 'hoje' : (d+' dia'+(d===1?'':'s')+' atrasado');
+      const dParts = l.data_retorno.split('-');
+      const dLabel = dParts[2]+'/'+dParts[1];
+      return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">'+
+        '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — pediu retorno em '+dLabel+' ('+when+')'+(l.observacao? (' · "'+l.observacao+'"'):'')+'</span>'+
+        (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
+        '</div>';
+    }).join('');
+  }else{
+    section.style.display = 'none';
+    box.innerHTML = '';
+  }
 }
 let leadView = 'table';
 function setLeadView(v){
@@ -825,6 +940,32 @@ function setLeadView(v){
 document.getElementById('btnViewTable').addEventListener('click', function(){ setLeadView('table'); });
 document.getElementById('btnViewKanban').addEventListener('click', function(){ setLeadView('kanban'); });
 
+(function setupKanbanPan(){
+  const wrap = document.getElementById('kanbanWrap');
+  let isDown = false, startX = 0, startScroll = 0;
+  function onStart(clientX, target){
+    if(target.closest('.kanban-card')) return; // let card dragging work normally
+    isDown = true;
+    startX = clientX;
+    startScroll = wrap.scrollLeft;
+    wrap.classList.add('panning');
+  }
+  function onMove(clientX){
+    if(!isDown) return;
+    wrap.scrollLeft = startScroll - (clientX - startX);
+  }
+  function onEnd(){
+    isDown = false;
+    wrap.classList.remove('panning');
+  }
+  wrap.addEventListener('mousedown', function(e){ onStart(e.clientX, e.target); });
+  window.addEventListener('mousemove', function(e){ if(isDown){ e.preventDefault(); onMove(e.clientX); } });
+  window.addEventListener('mouseup', onEnd);
+  wrap.addEventListener('touchstart', function(e){ onStart(e.touches[0].clientX, e.target); }, {passive:true});
+  wrap.addEventListener('touchmove', function(e){ onMove(e.touches[0].clientX); }, {passive:true});
+  wrap.addEventListener('touchend', onEnd);
+})();
+
 function renderKanban(){
   const wrap = document.getElementById('kanbanWrap');
   const q = leadSearch.trim().toLowerCase();
@@ -834,17 +975,20 @@ function renderKanban(){
       return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
     });
   }
-  const cols = STATUS_LIST.map(function(status){
+  const cols = getStatusList().map(function(status){
     const items = visible.filter(function(l){ return l.status===status; })
       .sort(function(a,b){ return daysInCurrentStatus(b)-daysInCurrentStatus(a); });
     const cardsHtml = items.map(function(l){
       const d = daysInCurrentStatus(l);
       const warn = !TERMINAL_STATUSES.includes(l.status) && d>=3;
+      const retornoDue = l.data_retorno && daysSince(l.data_retorno)!==null && daysSince(l.data_retorno)>=0;
       return '<div class="kanban-card" draggable="true" data-id="'+l.id+'">'+
         (l.telefone? ('<a class="k-wa" href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" title="WhatsApp">💬</a>'):'')+
         '<div class="k-name">'+(l.nome||'(sem nome)')+'</div>'+
         '<div class="k-meta">'+(l.procedimento||'—')+(l.qualidade? (' · '+l.qualidade):'')+'</div>'+
         '<span class="k-days'+(warn?' warn':'')+'">'+d+' dia'+(d===1?'':'s')+'</span>'+
+        (retornoDue? (' <span class="k-days warn">📅 retorno '+l.data_retorno.split('-').reverse().slice(0,2).join('/')+'</span>') : '')+
+        '<select data-kstatus="'+l.id+'" style="width:100%;margin-top:6px;font-size:11px;border:1px solid var(--border);background:var(--surface-alt);color:var(--ink);border-radius:5px;padding:2px 4px;">'+optionsHtml(getStatusList(),l.status)+'</select>'+
         '</div>';
     }).join('');
     return '<div class="kanban-col"><div class="kanban-col-head"><span>'+status+'</span><span>'+items.length+'</span></div>'+
@@ -855,6 +999,16 @@ function renderKanban(){
   wrap.querySelectorAll('.kanban-card').forEach(function(card){
     card.addEventListener('dragstart', function(e){
       e.dataTransfer.setData('text/plain', card.dataset.id);
+    });
+  });
+  wrap.querySelectorAll('[data-kstatus]').forEach(function(sel){
+    sel.addEventListener('click', function(e){ e.stopPropagation(); });
+    sel.addEventListener('change', function(e){
+      const lead = leads.find(function(l){ return l.id===sel.dataset.kstatus; }); if(!lead) return;
+      setLeadStatus(lead, e.target.value);
+      saveAll();
+      renderKanban();
+      renderStaleAlerts();
     });
   });
   wrap.querySelectorAll('.kanban-col-body').forEach(function(colBody){
@@ -878,8 +1032,8 @@ document.getElementById('leadSearchInput').addEventListener('input', function(e)
 });
 
 /* CSV export/import for leads */
-const CSV_HEADERS = ['Data entrada','Nome','Telefone','Procedimento','Origem','Campanha','Criativo','Status','Qualidade','Data agendamento','Valor venda','Motivo perda','Responsável','Observação'];
-const CSV_FIELD_MAP = ['data_entrada','nome','telefone','procedimento','origem','campanha','criativo','status','qualidade','data_agendamento','valor_venda','motivo_perda','responsavel','observacao'];
+const CSV_HEADERS = ['Data entrada','Nome','Telefone','Procedimento','Origem','Campanha','Criativo','Status','Qualidade','Data agendamento','Retorno em','Valor venda','Motivo perda','Responsável','Observação'];
+const CSV_FIELD_MAP = ['data_entrada','nome','telefone','procedimento','origem','campanha','criativo','status','qualidade','data_agendamento','data_retorno','valor_venda','motivo_perda','responsavel','observacao'];
 function csvEscape(v){
   v = (v===undefined||v===null)? '' : String(v);
   if(/[",\n;]/.test(v)) return '"'+v.replace(/"/g,'""')+'"';
@@ -942,7 +1096,7 @@ document.getElementById('fileImportLeadsCsv').addEventListener('change', functio
           const ci = idx[k];
           l[f] = ci>=0 && cells[ci]!==undefined? cells[ci].trim() : '';
         });
-        if(!l.status || !STATUS_LIST.includes(l.status)) l.status = 'Novo lead';
+        if(!l.status || !getStatusList().includes(l.status)) l.status = 'Novo lead';
         if(!l.data_entrada) l.data_entrada = new Date().toISOString().slice(0,10);
         ensureLeadShape(l);
         leads.push(l);
@@ -979,7 +1133,7 @@ function renderLeadsTable(){
     });
   }
   if(!visible.length){
-    tbody.innerHTML = '<tr><td colspan="16" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="17" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
     return;
   }
   tbody.innerHTML = visible.slice().sort(function(a,b){ return (b.data_entrada||'').localeCompare(a.data_entrada||''); }).map(function(l){
@@ -998,9 +1152,10 @@ function renderLeadsTable(){
       '<td><select data-f="origem"><option value="">—</option>'+optionsHtml(config.origens,l.origem)+'</select></td>'+
       '<td><select data-f="campanha"><option value="">—</option>'+optionsHtml(config.campanhas,l.campanha)+'</select></td>'+
       '<td><select data-f="criativo"><option value="">—</option>'+optionsHtml(config.criativos,l.criativo)+'</select></td>'+
-      '<td><select data-f="status">'+optionsHtml(STATUS_LIST,l.status)+'</select></td>'+
+      '<td><select data-f="status">'+optionsHtml(getStatusList(),l.status)+'</select></td>'+
       '<td><select data-f="qualidade"><option value="">—</option>'+optionsHtml(QUALIDADE_LIST,l.qualidade)+'</select></td>'+
       '<td><input type="date" data-f="data_agendamento" value="'+(l.data_agendamento||'')+'"></td>'+
+      '<td><input type="date" data-f="data_retorno" value="'+(l.data_retorno||'')+'"></td>'+
       '<td class="num"><input type="number" data-f="valor_venda" value="'+(l.valor_venda||'')+'" placeholder="R$"></td>'+
       '<td><select data-f="motivo_perda"><option value="">—</option>'+optionsHtml(config.motivos_perda,l.motivo_perda)+'</select></td>'+
       '<td><select data-f="responsavel"><option value="">—</option>'+optionsHtml(config.responsaveis,l.responsavel)+'</select></td>'+
@@ -1029,12 +1184,47 @@ document.querySelector('#leadsTable tbody').addEventListener('click', function(e
   leads = leads.filter(function(l){ return l.id!==id; });
   renderLeadsTable(); saveAll();
 });
-document.getElementById('btnAddLead').addEventListener('click', function(){
-  const l = {id:uid(), data_entrada:new Date().toISOString().slice(0,10), nome:'', telefone:'', procedimento:'', origem:'', campanha:'', criativo:'', status:'Novo lead', qualidade:'', data_agendamento:'', valor_venda:'', motivo_perda:'', responsavel:'', observacao:''};
+function openLeadModal(){
+  fillSelect(document.getElementById('qlProcedimento'), config.procedimentos, 'Selecione…');
+  fillSelect(document.getElementById('qlOrigem'), config.origens, 'Selecione…');
+  fillSelect(document.getElementById('qlCampanha'), config.campanhas, 'Selecione…');
+  fillSelect(document.getElementById('qlResponsavel'), config.responsaveis, 'Selecione…');
+  document.getElementById('qlNome').value = '';
+  document.getElementById('qlTelefone').value = '';
+  document.getElementById('qlObservacao').value = '';
+  document.getElementById('leadModalOverlay').style.display = 'flex';
+  document.getElementById('qlNome').focus();
+}
+function closeLeadModal(){
+  document.getElementById('leadModalOverlay').style.display = 'none';
+}
+document.getElementById('btnAddLead').addEventListener('click', openLeadModal);
+document.getElementById('qlCancel').addEventListener('click', closeLeadModal);
+document.getElementById('leadModalOverlay').addEventListener('click', function(e){
+  if(e.target.id==='leadModalOverlay') closeLeadModal();
+});
+document.getElementById('leadModalForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  const l = {
+    id:uid(), data_entrada:new Date().toISOString().slice(0,10),
+    nome: document.getElementById('qlNome').value.trim(),
+    telefone: document.getElementById('qlTelefone').value.trim(),
+    procedimento: document.getElementById('qlProcedimento').value,
+    origem: document.getElementById('qlOrigem').value,
+    campanha: document.getElementById('qlCampanha').value,
+    criativo: '', status:'Novo lead', qualidade:'', data_agendamento:'', data_retorno:'',
+    valor_venda:'', motivo_perda:'',
+    responsavel: document.getElementById('qlResponsavel').value,
+    observacao: document.getElementById('qlObservacao').value.trim()
+  };
   ensureLeadShape(l);
   leads.unshift(l);
-  renderLeadsTable(); saveAll();
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+  saveAll();
+  closeLeadModal();
 });
+
 
 let clienteSearch = '';
 function renderClientes(){
@@ -1133,6 +1323,7 @@ function renderConfig(){
   document.getElementById('cfgResponsaveis').value = (config.responsaveis||[]).join('\n');
   document.getElementById('cfgOrigens').value = (config.origens||[]).join('\n');
   document.getElementById('cfgMotivos').value = (config.motivos_perda||[]).join('\n');
+  document.getElementById('cfgStatusExtra').value = (config.status_extra||[]).join('\n');
 }
 function renderMetasTable(){
   const months = getAllMonths();
@@ -1155,11 +1346,12 @@ document.getElementById('cfgMetaPadrao').addEventListener('input', function(e){
   renderMetasTable();
   saveAll();
 });
-[['cfgProcedimentos','procedimentos'],['cfgCampanhas','campanhas'],['cfgCriativos','criativos'],['cfgResponsaveis','responsaveis'],['cfgOrigens','origens'],['cfgMotivos','motivos_perda']].forEach(function(pair){
+[['cfgProcedimentos','procedimentos'],['cfgCampanhas','campanhas'],['cfgCriativos','criativos'],['cfgResponsaveis','responsaveis'],['cfgOrigens','origens'],['cfgMotivos','motivos_perda'],['cfgStatusExtra','status_extra']].forEach(function(pair){
   const id=pair[0], key=pair[1];
   document.getElementById(id).addEventListener('change', function(e){
     config[key] = parseLines(e.target.value);
     saveAll(); renderLeadsTable(); renderInvestTable();
+    if(leadView==='kanban') renderKanban();
   });
 });
 document.getElementById('btnResetData').addEventListener('click', function(){
@@ -1192,6 +1384,8 @@ document.getElementById('fileImportData').addEventListener('change', function(e)
       leads = data.leads; invest = data.invest; config = data.config;
       if(!config.metas_por_mes) config.metas_por_mes = {};
       if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
+      if(!config.status_extra) config.status_extra = DEFAULT_CONFIG.status_extra.slice();
+      leads.forEach(function(l){ ensureLeadShape(l); });
       renderLeadsTable(); renderInvestTable(); renderConfig(); renderDashboard();
       saveAll();
       alert('Backup importado com sucesso.');
