@@ -216,6 +216,7 @@ td.num input{text-align:right;}
       <button type="button" class="btn ghost small" id="ldClose">Fechar ✕</button>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;">
+      <div class="config-field" style="margin-bottom:0;"><label>Data de entrada</label><input type="date" id="ldDataEntrada" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
       <div class="config-field" style="margin-bottom:0;"><label>Nome</label><input type="text" id="ldNome" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
       <div class="config-field" style="margin-bottom:0;"><label>Telefone</label><input type="text" id="ldTelefone" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
       <div class="config-field" style="margin-bottom:0;"><label>Procedimento</label><select id="ldProcedimento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
@@ -376,9 +377,18 @@ td.num input{text-align:right;}
       <div style="margin-bottom:12px;">
         <input type="text" id="leadSearchInput" placeholder="Buscar por nome ou telefone…" style="width:100%;max-width:320px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
       </div>
+      <div id="bulkBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--teal-tint);border:1px solid var(--teal);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12.5px;">
+        <span id="bulkCount" style="font-weight:700;"></span>
+        <select id="bulkStatus" style="border:1px solid var(--border);border-radius:7px;padding:5px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></select>
+        <button class="btn small" id="bulkApplyStatus">Mudar etapa</button>
+        <select id="bulkResponsavel" style="border:1px solid var(--border);border-radius:7px;padding:5px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></select>
+        <button class="btn small ghost" id="bulkApplyResponsavel">Definir responsável</button>
+        <button class="btn danger small" id="bulkDelete">Excluir selecionados</button>
+        <button class="btn ghost small" id="bulkClear" style="margin-left:auto;">Limpar seleção</button>
+      </div>
       <div class="table-wrap" id="leadsTableWrap">
         <table id="leadsTable">
-          <thead><tr><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Retorno em</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
+          <thead><tr><th><input type="checkbox" id="bulkSelectAll"></th><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Retorno em</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -434,6 +444,11 @@ td.num input{text-align:right;}
         <div>
           <div class="config-field"><label>Responsáveis pelo atendimento</label><textarea id="cfgResponsaveis"></textarea></div>
           <div class="config-field"><label>Origens</label><textarea id="cfgOrigens"></textarea></div>
+          <div class="config-field">
+            <label>Origens sem custo (não entram no CPL)</label>
+            <div class="hint">Leads vindos dessas origens não contam no cálculo de "CPL válido", já que não vieram de anúncio pago.</div>
+            <textarea id="cfgOrigensSemCusto"></textarea>
+          </div>
           <div class="config-field"><label>Motivos de perda</label><textarea id="cfgMotivos"></textarea></div>
           <div class="config-field">
             <label>Backup dos dados</label>
@@ -535,7 +550,8 @@ const DEFAULT_CONFIG = {
   campanhas: ["Pilates Julho","Fisioterapia Julho"],
   criativos: ["Massagem nos pés","Atendimento Domicilio","Massagem nos pés - Fernando","Vídeo da Clínica","Tendão de aquiles"],
   responsaveis: ["Paulo","Ana","Gabriela"],
-  origens: ["Instagram","Facebook","Google","Indicação","WhatsApp"],
+  origens: ["Instagram","Facebook","Google","Indicação","WhatsApp","Link Instagram","Sem Origem","Prospecção ativa"],
+  origens_sem_custo: ["Link Instagram","Sem Origem","Prospecção ativa"],
   motivos_perda: ["Não respondeu","Achou caro","Sem disponibilidade","Não possui interesse agora","Apenas queria informações","Fora da região","Sem perfil para o tratamento","Escolheu outra clínica","Não compareceu","Não houve acompanhamento","Outro"]
 };
 
@@ -623,6 +639,10 @@ async function loadAll(){
   if(!config.metas_por_mes) config.metas_por_mes = {};
   if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
   if(!config.status_extra) config.status_extra = DEFAULT_CONFIG.status_extra.slice();
+  if(!config.origens_sem_custo) config.origens_sem_custo = DEFAULT_CONFIG.origens_sem_custo.slice();
+  if(config.origens){
+    DEFAULT_CONFIG.origens_sem_custo.forEach(function(o){ if(!config.origens.includes(o)) config.origens.push(o); });
+  }
   leads.forEach(function(l){ ensureLeadShape(l); });
   const banner = document.getElementById('connBanner');
   if(ok){
@@ -756,7 +776,8 @@ function renderDashboard(){
     metaFat = monthsPresent.length? monthsPresent.reduce(function(s,m){ return s+getMetaForMonth(m); },0) : getMetaForMonth('');
   }
   const metaPct = metaFat? (faturamento/metaFat*100):0;
-  const cplValido = validLeads.length? (totalInvest/validLeads.length):0;
+  const leadsComCusto = validLeads.filter(function(l){ return !(config.origens_sem_custo||[]).includes(l.origem); });
+  const cplValido = leadsComCusto.length? (totalInvest/leadsComCusto.length):0;
   const roas = totalInvest? (faturamento/totalInvest):0;
   const agendamentos = validLeads.filter(function(l){ return stageOf(l.status)>=3; }).length;
   const comparecimentos = validLeads.filter(function(l){ return stageOf(l.status)>=4; }).length;
@@ -768,7 +789,7 @@ function renderDashboard(){
     {label:'Faturamento realizado', value: fmtMoney(faturamento), foot: fmtPct(metaPct)+' da meta', cls: metaPct>=100?'good':(metaPct>=60?'warn':'bad')},
     {label:'Investimento em anúncios', value: fmtMoney(totalInvest)},
     {label:'Leads válidos', value: fmtNum(validLeads.length)},
-    {label:'CPL válido', value: fmtMoney(cplValido)},
+    {label:'CPL válido', value: fmtMoney(cplValido), foot: 'sem contar origens gratuitas ('+leadsComCusto.length+' leads)'},
     {label:'Agendamentos', value: fmtNum(agendamentos)},
     {label:'Comparecimentos', value: fmtNum(comparecimentos)},
     {label:'Vendas', value: fmtNum(vendas.length)},
@@ -982,6 +1003,65 @@ function optionsHtml(list, selected){
   return list.map(function(o){ return '<option value="'+o+'" '+(o===selected?'selected':'')+'>'+o+'</option>'; }).join('');
 }
 let leadSearch = '';
+let selectedLeadIds = new Set();
+function updateBulkBar(){
+  const bar = document.getElementById('bulkBar');
+  const n = selectedLeadIds.size;
+  document.getElementById('bulkSelectAll').checked = false;
+  if(n>0){
+    bar.style.display = 'flex';
+    document.getElementById('bulkCount').textContent = n+' selecionado'+(n===1?'':'s');
+    fillSelect(document.getElementById('bulkStatus'), getStatusList(), null);
+    fillSelect(document.getElementById('bulkResponsavel'), config.responsaveis, 'Selecione…');
+  }else{
+    bar.style.display = 'none';
+  }
+}
+document.querySelector('#leadsTable tbody').addEventListener('change', function(e){
+  if(!e.target.classList.contains('bulk-check')) return;
+  const id = e.target.dataset.bulkId;
+  if(e.target.checked) selectedLeadIds.add(id); else selectedLeadIds.delete(id);
+  updateBulkBar();
+});
+document.getElementById('bulkSelectAll').addEventListener('change', function(e){
+  document.querySelectorAll('#leadsTable tbody .bulk-check').forEach(function(cb){
+    cb.checked = e.target.checked;
+    if(e.target.checked) selectedLeadIds.add(cb.dataset.bulkId); else selectedLeadIds.delete(cb.dataset.bulkId);
+  });
+  updateBulkBar();
+});
+document.getElementById('bulkClear').addEventListener('click', function(){
+  selectedLeadIds.clear();
+  renderLeadsTable();
+});
+document.getElementById('bulkApplyStatus').addEventListener('click', function(){
+  const newStatus = document.getElementById('bulkStatus').value;
+  if(!newStatus) return;
+  leads.forEach(function(l){ if(selectedLeadIds.has(l.id)) setLeadStatus(l, newStatus); });
+  saveAll();
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+  renderDashboard();
+});
+document.getElementById('bulkApplyResponsavel').addEventListener('click', function(){
+  const resp = document.getElementById('bulkResponsavel').value;
+  if(!resp) return;
+  leads.forEach(function(l){ if(selectedLeadIds.has(l.id)) l.responsavel = resp; });
+  saveAll();
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+});
+document.getElementById('bulkDelete').addEventListener('click', function(){
+  const n = selectedLeadIds.size;
+  if(!confirm('Excluir '+n+' lead(s) selecionado(s)? Essa ação não pode ser desfeita.')) return;
+  leads = leads.filter(function(l){ return !selectedLeadIds.has(l.id); });
+  selectedLeadIds.clear();
+  saveAll();
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+  renderDashboard();
+});
+
 const TERMINAL_STATUSES = ['Venda realizada','Perdido','Não compareceu','Inválido ou duplicado'];
 function daysSince(dateStr){
   if(!dateStr) return null;
@@ -1110,7 +1190,7 @@ function renderKanban(){
   let visible = leads.slice();
   if(q){
     visible = visible.filter(function(l){
-      return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
+      return (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
     });
   }
   const cols = getStatusList().map(function(status){
@@ -1205,7 +1285,7 @@ document.getElementById('btnExportLeadsCsv').addEventListener('click', function(
   let rows = leads.slice();
   if(q){
     rows = rows.filter(function(l){
-      return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
+      return (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
     });
   }
   const lines = [CSV_HEADERS.join(',')];
@@ -1274,11 +1354,12 @@ function renderLeadsTable(){
   let visible = leads.slice();
   if(q){
     visible = visible.filter(function(l){
-      return (l.nome||'').toLowerCase().includes(q) || normalizePhone(l.telefone).includes(q.replace(/\D/g,'')) || (l.telefone||'').toLowerCase().includes(q);
+      return (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
     });
   }
   if(!visible.length){
-    tbody.innerHTML = '<tr><td colspan="17" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="18" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    updateBulkBar();
     return;
   }
   tbody.innerHTML = visible.slice().sort(function(a,b){ return (b.data_entrada||'').localeCompare(a.data_entrada||''); }).map(function(l){
@@ -1289,6 +1370,7 @@ function renderLeadsTable(){
     if(isStale) alertsHtml += '<span title="Parado há '+daysInCurrentStatus(l)+' dias sem avançar" style="margin-right:3px;">⏱️</span>';
     if(isDup) alertsHtml += '<span title="Telefone repetido em mais de um lead">👥</span>';
     return '<tr data-id="'+l.id+'"'+rowStyle+'>'+
+      '<td><input type="checkbox" class="bulk-check" data-bulk-id="'+l.id+'" '+(selectedLeadIds.has(l.id)?'checked':'')+'></td>'+
       '<td>'+alertsHtml+'</td>'+
       '<td><input type="date" data-f="data_entrada" value="'+(l.data_entrada||'')+'"></td>'+
       '<td><input type="text" data-f="nome" value="'+(l.nome||'').replace(/"/g,'&quot;')+'" placeholder="Nome"></td>'+
@@ -1307,6 +1389,7 @@ function renderLeadsTable(){
       '<td><input type="text" data-f="observacao" value="'+(l.observacao||'').replace(/"/g,'&quot;')+'" placeholder="Anotação livre" style="min-width:140px;"></td>'+
       '<td><button class="btn ghost small" data-edit-id="'+l.id+'" title="Editar / histórico" style="margin-right:4px;">✏️</button><button class="del-btn" title="Excluir lead">✕</button></td></tr>';
   }).join('');
+  updateBulkBar();
 }
 document.getElementById('leadSearchInput').addEventListener('input', function(e){
   leadSearch = e.target.value;
@@ -1378,6 +1461,7 @@ function openLeadDetail(id){
   ensureLeadShape(l);
   ldCurrentId = id;
   document.getElementById('ldTitle').textContent = l.nome || '(sem nome)';
+  document.getElementById('ldDataEntrada').value = l.data_entrada||'';
   document.getElementById('ldNome').value = l.nome||'';
   document.getElementById('ldTelefone').value = l.telefone||'';
   fillSelect(document.getElementById('ldProcedimento'), config.procedimentos, '—'); document.getElementById('ldProcedimento').value = l.procedimento||'';
@@ -1460,6 +1544,7 @@ document.getElementById('ldCallAdd').addEventListener('click', function(){
 });
 document.getElementById('ldSave').addEventListener('click', function(){
   const l = leads.find(function(x){ return x.id===ldCurrentId; }); if(!l) return;
+  l.data_entrada = document.getElementById('ldDataEntrada').value;
   l.nome = document.getElementById('ldNome').value.trim();
   l.telefone = document.getElementById('ldTelefone').value.trim();
   l.procedimento = document.getElementById('ldProcedimento').value;
@@ -1522,7 +1607,7 @@ function renderClientes(){
   }).sort(function(a,b){ return b.total-a.total; });
   const q = clienteSearch.trim().toLowerCase();
   if(q){
-    clientes = clientes.filter(function(c){ return c.nome.toLowerCase().includes(q) || normalizePhone(c.telefone).includes(q.replace(/\D/g,'')); });
+    clientes = clientes.filter(function(c){ return c.nome.toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(c.telefone).includes(q.replace(/\D/g,''))); });
   }
   const tbody = document.querySelector('#clientesTable tbody');
   if(!clientes.length){
@@ -1593,6 +1678,7 @@ function renderConfig(){
   document.getElementById('cfgOrigens').value = (config.origens||[]).join('\n');
   document.getElementById('cfgMotivos').value = (config.motivos_perda||[]).join('\n');
   document.getElementById('cfgStatusExtra').value = (config.status_extra||[]).join('\n');
+  document.getElementById('cfgOrigensSemCusto').value = (config.origens_sem_custo||[]).join('\n');
 }
 function renderMetasTable(){
   const months = getAllMonths();
@@ -1615,12 +1701,13 @@ document.getElementById('cfgMetaPadrao').addEventListener('input', function(e){
   renderMetasTable();
   saveAll();
 });
-[['cfgProcedimentos','procedimentos'],['cfgCampanhas','campanhas'],['cfgCriativos','criativos'],['cfgResponsaveis','responsaveis'],['cfgOrigens','origens'],['cfgMotivos','motivos_perda'],['cfgStatusExtra','status_extra']].forEach(function(pair){
+[['cfgProcedimentos','procedimentos'],['cfgCampanhas','campanhas'],['cfgCriativos','criativos'],['cfgResponsaveis','responsaveis'],['cfgOrigens','origens'],['cfgMotivos','motivos_perda'],['cfgStatusExtra','status_extra'],['cfgOrigensSemCusto','origens_sem_custo']].forEach(function(pair){
   const id=pair[0], key=pair[1];
   document.getElementById(id).addEventListener('change', function(e){
     config[key] = parseLines(e.target.value);
     saveAll(); renderLeadsTable(); renderInvestTable();
     if(leadView==='kanban') renderKanban();
+    renderDashboard();
   });
 });
 document.getElementById('btnResetData').addEventListener('click', function(){
@@ -1654,6 +1741,7 @@ document.getElementById('fileImportData').addEventListener('change', function(e)
       if(!config.metas_por_mes) config.metas_por_mes = {};
       if(config.meta_faturamento_padrao===undefined) config.meta_faturamento_padrao = DEFAULT_CONFIG.meta_faturamento_padrao;
       if(!config.status_extra) config.status_extra = DEFAULT_CONFIG.status_extra.slice();
+      if(!config.origens_sem_custo) config.origens_sem_custo = DEFAULT_CONFIG.origens_sem_custo.slice();
       leads.forEach(function(l){ ensureLeadShape(l); });
       renderLeadsTable(); renderInvestTable(); renderConfig(); renderDashboard();
       saveAll();
