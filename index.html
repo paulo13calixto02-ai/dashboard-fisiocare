@@ -209,6 +209,63 @@ td.num input{text-align:right;}
   </div>
 </div>
 
+<div id="leadDetailOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:22px 24px;max-width:560px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow);">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+      <h2 id="ldTitle">Lead</h2>
+      <button type="button" class="btn ghost small" id="ldClose">Fechar ✕</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;">
+      <div class="config-field" style="margin-bottom:0;"><label>Nome</label><input type="text" id="ldNome" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Telefone</label><input type="text" id="ldTelefone" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Procedimento</label><select id="ldProcedimento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Origem</label><select id="ldOrigem" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Campanha</label><select id="ldCampanha" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Criativo</label><select id="ldCriativo" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Status</label><select id="ldStatus" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Qualidade</label><select id="ldQualidade" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Data agendamento</label><input type="date" id="ldDataAgendamento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Valor da venda</label><input type="number" id="ldValorVenda" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Motivo de perda</label><select id="ldMotivoPerda" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+      <div class="config-field" style="margin-bottom:0;"><label>Responsável</label><select id="ldResponsavel" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
+    </div>
+    <div class="config-field" style="margin-bottom:6px;">
+      <label>Observação</label>
+      <textarea id="ldObservacao" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;min-height:56px;"></textarea>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;align-items:end;">
+      <div class="config-field" style="margin-bottom:0;">
+        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ldConsultaPaga" style="width:auto;"> Consulta paga</label>
+      </div>
+      <div class="config-field" style="margin-bottom:0;"><label>Valor da consulta</label><input type="number" id="ldValorConsulta" placeholder="R$" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
+    </div>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+    <h3 style="font-size:14px;margin-bottom:8px;">📞 Histórico de contatos</h3>
+    <div id="ldCallLog" style="margin-bottom:10px;"></div>
+    <div style="background:var(--surface-alt);border-radius:8px;padding:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Consegui falar?</label>
+          <select id="ldCallDone" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;">
+            <option value="sim">Sim, falei</option>
+            <option value="nao">Não consegui</option>
+          </select>
+        </div>
+        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Próximo retorno</label>
+          <input type="date" id="ldCallNext" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;">
+        </div>
+      </div>
+      <input type="text" id="ldCallNote" placeholder="Anotação sobre a ligação (opcional)" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;margin-bottom:8px;">
+      <button type="button" class="btn small" id="ldCallAdd">+ Registrar contato de hoje</button>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;margin-top:20px;">
+      <button type="button" class="btn danger" id="ldDelete">Excluir lead</button>
+      <button type="button" class="btn" id="ldSave">Salvar alterações</button>
+    </div>
+  </div>
+</div>
+
   <div class="header">
     <div>
       <div class="eyebrow">Tráfego · Atendimento · Vendas</div>
@@ -280,6 +337,18 @@ td.num input{text-align:right;}
       <h2>Evolução semanal</h2>
       <div class="desc">Últimas semanas com dados — leads, vendas e investimento, para enxergar tendência e não só a foto do período filtrado</div>
       <div id="evolutionBox"></div>
+    </div>
+    <div class="section">
+      <h2>🔮 Projeção de vendas</h2>
+      <div class="desc">Baseado nas taxas de conversão históricas (comparecimento → venda) e no ticket médio, projeta o resultado esperado a partir de uma quantidade de agendamentos.</div>
+      <div id="projRates" style="display:flex;gap:22px;flex-wrap:wrap;margin-bottom:14px;font-size:12.5px;color:var(--ink-soft);"></div>
+      <div style="display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <div class="config-field" style="margin-bottom:0;">
+          <label>Agendamentos previstos</label>
+          <input type="number" id="projAgendamentos" value="10" style="width:140px;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+        </div>
+      </div>
+      <div class="kpi-grid" id="projResult" style="grid-template-columns:repeat(3,1fr);margin-bottom:0;"></div>
     </div>
   </div>
 
@@ -488,6 +557,9 @@ function uid(){ return 'id-'+Date.now().toString(36)+'-'+Math.random().toString(
 function ensureLeadShape(l){
   if(l.observacao===undefined) l.observacao = '';
   if(l.data_retorno===undefined) l.data_retorno = '';
+  if(!Array.isArray(l.contatos)) l.contatos = [];
+  if(l.consulta_paga===undefined) l.consulta_paga = false;
+  if(l.valor_consulta===undefined) l.valor_consulta = '';
   if(!Array.isArray(l.status_history) || !l.status_history.length){
     l.status_history = [{status:l.status||'Novo lead', date:(l.data_entrada||new Date().toISOString().slice(0,10))}];
   }
@@ -680,6 +752,10 @@ function renderDashboard(){
   const metaPct = metaFat? (faturamento/metaFat*100):0;
   const cplValido = validLeads.length? (totalInvest/validLeads.length):0;
   const roas = totalInvest? (faturamento/totalInvest):0;
+  const agendamentos = validLeads.filter(function(l){ return stageOf(l.status)>=3; }).length;
+  const comparecimentos = validLeads.filter(function(l){ return stageOf(l.status)>=4; }).length;
+  const consultasPagas = fl.filter(function(l){ return l.consulta_paga; });
+  const valorConsultas = consultasPagas.reduce(function(s,l){ return s+(Number(l.valor_consulta)||0); },0);
 
   const kpis = [
     {label: filters.mes? 'Meta do mês' : 'Meta de faturamento', value: fmtMoney(metaFat)},
@@ -687,9 +763,13 @@ function renderDashboard(){
     {label:'Investimento em anúncios', value: fmtMoney(totalInvest)},
     {label:'Leads válidos', value: fmtNum(validLeads.length)},
     {label:'CPL válido', value: fmtMoney(cplValido)},
+    {label:'Agendamentos', value: fmtNum(agendamentos)},
+    {label:'Comparecimentos', value: fmtNum(comparecimentos)},
     {label:'Vendas', value: fmtNum(vendas.length)},
     {label:'ROAS', value: (isFinite(roas)? roas.toFixed(2).replace('.',',') : '—')},
-    {label:'Ticket médio', value: fmtMoney(vendas.length? faturamento/vendas.length:0)}
+    {label:'Ticket médio', value: fmtMoney(vendas.length? faturamento/vendas.length:0)},
+    {label:'Consultas pagas', value: fmtNum(consultasPagas.length)},
+    {label:'Valor de consultas', value: fmtMoney(valorConsultas)}
   ];
   const kg = document.getElementById('kpiGrid');
   kg.innerHTML = kpis.map(function(k){
@@ -777,6 +857,41 @@ function renderDashboard(){
 
   renderEvolution();
   renderStaleAlerts();
+  renderProjection();
+}
+function renderProjection(){
+  // Historical rates from ALL valid leads (not the current filter), so the projection
+  // reflects the real conversion history, not just a narrow filtered slice.
+  const allValid = leads.filter(function(l){ return stageOf(l.status)!==-1; });
+  const agendHist = allValid.filter(function(l){ return stageOf(l.status)>=3; }).length;
+  const compHist = allValid.filter(function(l){ return stageOf(l.status)>=4; }).length;
+  const vendaHist = allValid.filter(function(l){ return l.status==='Venda realizada'; });
+  const taxaComparecimento = agendHist? compHist/agendHist : 0;
+  const taxaConversao = compHist? vendaHist.length/compHist : 0;
+  const ticketHist = vendaHist.length? vendaHist.reduce(function(s,l){ return s+(Number(l.valor_venda)||0); },0)/vendaHist.length : 0;
+
+  const ratesBox = document.getElementById('projRates');
+  ratesBox.innerHTML =
+    '<span>Taxa de comparecimento (histórica): <b style="color:var(--ink);">'+fmtPct(taxaComparecimento*100)+'</b></span>'+
+    '<span>Taxa de conversão em venda (histórica): <b style="color:var(--ink);">'+fmtPct(taxaConversao*100)+'</b></span>'+
+    '<span>Ticket médio (histórico): <b style="color:var(--ink);">'+fmtMoney(ticketHist)+'</b></span>';
+
+  function recompute(){
+    const agendPrevistos = Number(document.getElementById('projAgendamentos').value)||0;
+    const compPrevistos = agendPrevistos*taxaComparecimento;
+    const vendasPrevistas = compPrevistos*taxaConversao;
+    const fatPrevisto = vendasPrevistas*ticketHist;
+    document.getElementById('projResult').innerHTML =
+      '<div class="kpi"><div class="label">Comparecimentos esperados</div><div class="value">'+fmtNum(compPrevistos,1)+'</div></div>'+
+      '<div class="kpi"><div class="label">Vendas esperadas</div><div class="value">'+fmtNum(vendasPrevistas,1)+'</div></div>'+
+      '<div class="kpi"><div class="label">Faturamento esperado</div><div class="value">'+fmtMoney(fatPrevisto)+'</div></div>';
+  }
+  const input = document.getElementById('projAgendamentos');
+  if(!input.dataset.wired){
+    input.addEventListener('input', recompute);
+    input.dataset.wired = '1';
+  }
+  recompute();
 }
 
 function lerpColor(hexA, hexB, t){
@@ -888,6 +1003,7 @@ function renderStaleAlerts(){
       return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">'+
         '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — '+(l.status)+' há '+d+' dia'+(d===1?'':'s')+(l.responsavel? (' · '+l.responsavel):'')+'</span>'+
         (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
+        '<button type="button" class="btn small ghost" data-editid="'+l.id+'">📞 Registrar contato</button>'+
         '</div>';
     }).join('');
   }else{
@@ -919,6 +1035,7 @@ function renderReminders(){
       return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;">'+
         '<span style="flex:1;"><b>'+(l.nome||'(sem nome)')+'</b> — pediu retorno em '+dLabel+' ('+when+')'+(l.observacao? (' · "'+l.observacao+'"'):'')+'</span>'+
         (l.telefone? ('<a href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" class="btn small ghost" style="text-decoration:none;">💬 Chamar</a>') : '')+
+        '<button type="button" class="btn small ghost" data-editid="'+l.id+'">📞 Registrar contato</button>'+
         '</div>';
     }).join('');
   }else{
@@ -927,6 +1044,9 @@ function renderReminders(){
   }
 }
 let leadView = 'table';
+document.addEventListener('click', function(e){
+  if(e.target.dataset && e.target.dataset.editid){ openLeadDetail(e.target.dataset.editid); }
+});
 function setLeadView(v){
   leadView = v;
   document.getElementById('leadsTableWrap').style.display = v==='table'? '' : 'none';
@@ -984,6 +1104,7 @@ function renderKanban(){
       const retornoDue = l.data_retorno && daysSince(l.data_retorno)!==null && daysSince(l.data_retorno)>=0;
       return '<div class="kanban-card" draggable="true" data-id="'+l.id+'">'+
         (l.telefone? ('<a class="k-wa" href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" title="WhatsApp">💬</a>'):'')+
+        '<a class="k-wa" href="#" data-kedit="'+l.id+'" title="Editar / histórico de contatos" style="margin-right:4px;">✏️</a>'+
         '<div class="k-name">'+(l.nome||'(sem nome)')+'</div>'+
         '<div class="k-meta">'+(l.procedimento||'—')+(l.qualidade? (' · '+l.qualidade):'')+'</div>'+
         '<span class="k-days'+(warn?' warn':'')+'">'+d+' dia'+(d===1?'':'s')+'</span>'+
@@ -1009,6 +1130,12 @@ function renderKanban(){
       saveAll();
       renderKanban();
       renderStaleAlerts();
+    });
+  });
+  wrap.querySelectorAll('[data-kedit]').forEach(function(btn){
+    btn.addEventListener('click', function(e){
+      e.preventDefault(); e.stopPropagation();
+      openLeadDetail(btn.dataset.kedit);
     });
   });
   wrap.querySelectorAll('.kanban-col-body').forEach(function(colBody){
@@ -1160,7 +1287,7 @@ function renderLeadsTable(){
       '<td><select data-f="motivo_perda"><option value="">—</option>'+optionsHtml(config.motivos_perda,l.motivo_perda)+'</select></td>'+
       '<td><select data-f="responsavel"><option value="">—</option>'+optionsHtml(config.responsaveis,l.responsavel)+'</select></td>'+
       '<td><input type="text" data-f="observacao" value="'+(l.observacao||'').replace(/"/g,'&quot;')+'" placeholder="Anotação livre" style="min-width:140px;"></td>'+
-      '<td><button class="del-btn" title="Excluir lead">✕</button></td></tr>';
+      '<td><button class="btn ghost small" data-edit-id="'+l.id+'" title="Editar / histórico" style="margin-right:4px;">✏️</button><button class="del-btn" title="Excluir lead">✕</button></td></tr>';
   }).join('');
 }
 document.getElementById('leadSearchInput').addEventListener('input', function(e){
@@ -1179,6 +1306,7 @@ function onLeadCellChange(e){
   saveAll();
 }
 document.querySelector('#leadsTable tbody').addEventListener('click', function(e){
+  if(e.target.dataset.editId){ openLeadDetail(e.target.dataset.editId); return; }
   if(!e.target.classList.contains('del-btn')) return;
   const tr = e.target.closest('tr'); const id = tr.dataset.id;
   leads = leads.filter(function(l){ return l.id!==id; });
@@ -1223,6 +1351,110 @@ document.getElementById('leadModalForm').addEventListener('submit', function(e){
   if(leadView==='kanban') renderKanban();
   saveAll();
   closeLeadModal();
+});
+
+/* ---- Lead detail modal (full edit + call log) ---- */
+let ldCurrentId = null;
+function openLeadDetail(id){
+  const l = leads.find(function(x){ return x.id===id; }); if(!l) return;
+  ensureLeadShape(l);
+  ldCurrentId = id;
+  document.getElementById('ldTitle').textContent = l.nome || '(sem nome)';
+  document.getElementById('ldNome').value = l.nome||'';
+  document.getElementById('ldTelefone').value = l.telefone||'';
+  fillSelect(document.getElementById('ldProcedimento'), config.procedimentos, '—'); document.getElementById('ldProcedimento').value = l.procedimento||'';
+  fillSelect(document.getElementById('ldOrigem'), config.origens, '—'); document.getElementById('ldOrigem').value = l.origem||'';
+  fillSelect(document.getElementById('ldCampanha'), config.campanhas, '—'); document.getElementById('ldCampanha').value = l.campanha||'';
+  fillSelect(document.getElementById('ldCriativo'), config.criativos, '—'); document.getElementById('ldCriativo').value = l.criativo||'';
+  fillSelect(document.getElementById('ldStatus'), getStatusList(), null); document.getElementById('ldStatus').value = l.status||'Novo lead';
+  fillSelect(document.getElementById('ldQualidade'), QUALIDADE_LIST, '—'); document.getElementById('ldQualidade').value = l.qualidade||'';
+  document.getElementById('ldDataAgendamento').value = l.data_agendamento||'';
+  document.getElementById('ldValorVenda').value = l.valor_venda||'';
+  fillSelect(document.getElementById('ldMotivoPerda'), config.motivos_perda, '—'); document.getElementById('ldMotivoPerda').value = l.motivo_perda||'';
+  fillSelect(document.getElementById('ldResponsavel'), config.responsaveis, '—'); document.getElementById('ldResponsavel').value = l.responsavel||'';
+  document.getElementById('ldObservacao').value = l.observacao||'';
+  document.getElementById('ldConsultaPaga').checked = !!l.consulta_paga;
+  document.getElementById('ldValorConsulta').value = l.valor_consulta||'';
+  document.getElementById('ldCallNext').value = l.data_retorno||'';
+  document.getElementById('ldCallNote').value = '';
+  renderCallLog(l);
+  document.getElementById('leadDetailOverlay').style.display = 'flex';
+}
+function closeLeadDetail(){
+  document.getElementById('leadDetailOverlay').style.display = 'none';
+  ldCurrentId = null;
+}
+function renderCallLog(l){
+  const box = document.getElementById('ldCallLog');
+  if(!l.contatos || !l.contatos.length){
+    box.innerHTML = '<div class="empty-note" style="padding:4px 0;">Nenhum contato registrado ainda.</div>';
+    return;
+  }
+  box.innerHTML = l.contatos.slice().reverse().map(function(c){
+    const dParts = (c.data||'').split('-');
+    const dLabel = dParts.length===3? (dParts[2]+'/'+dParts[1]) : c.data;
+    let line = '<b>'+dLabel+'</b> — '+(c.feito? '✅ falei com o lead' : '❌ não consegui falar');
+    if(c.proxima){
+      const pParts = c.proxima.split('-');
+      line += ' · próximo retorno: '+pParts[2]+'/'+pParts[1];
+    }
+    if(c.nota) line += ' · "'+c.nota+'"';
+    return '<div style="font-size:12.5px;padding:5px 0;border-bottom:1px solid var(--border);">'+line+'</div>';
+  }).join('');
+}
+document.getElementById('ldClose').addEventListener('click', closeLeadDetail);
+document.getElementById('leadDetailOverlay').addEventListener('click', function(e){
+  if(e.target.id==='leadDetailOverlay') closeLeadDetail();
+});
+document.getElementById('ldCallAdd').addEventListener('click', function(){
+  const l = leads.find(function(x){ return x.id===ldCurrentId; }); if(!l) return;
+  ensureLeadShape(l);
+  const entry = {
+    data: new Date().toISOString().slice(0,10),
+    feito: document.getElementById('ldCallDone').value==='sim',
+    proxima: document.getElementById('ldCallNext').value||'',
+    nota: document.getElementById('ldCallNote').value.trim()
+  };
+  l.contatos.push(entry);
+  l.data_retorno = entry.proxima;
+  if(entry.nota) l.observacao = l.observacao? (l.observacao+' | '+entry.nota) : entry.nota;
+  document.getElementById('ldCallNote').value = '';
+  renderCallLog(l);
+  saveAll();
+});
+document.getElementById('ldSave').addEventListener('click', function(){
+  const l = leads.find(function(x){ return x.id===ldCurrentId; }); if(!l) return;
+  l.nome = document.getElementById('ldNome').value.trim();
+  l.telefone = document.getElementById('ldTelefone').value.trim();
+  l.procedimento = document.getElementById('ldProcedimento').value;
+  l.origem = document.getElementById('ldOrigem').value;
+  l.campanha = document.getElementById('ldCampanha').value;
+  l.criativo = document.getElementById('ldCriativo').value;
+  const newStatus = document.getElementById('ldStatus').value;
+  setLeadStatus(l, newStatus);
+  l.qualidade = document.getElementById('ldQualidade').value;
+  l.data_agendamento = document.getElementById('ldDataAgendamento').value;
+  l.valor_venda = document.getElementById('ldValorVenda').value;
+  l.motivo_perda = document.getElementById('ldMotivoPerda').value;
+  l.responsavel = document.getElementById('ldResponsavel').value;
+  l.observacao = document.getElementById('ldObservacao').value.trim();
+  l.consulta_paga = document.getElementById('ldConsultaPaga').checked;
+  l.valor_consulta = document.getElementById('ldValorConsulta').value;
+  l.data_retorno = document.getElementById('ldCallNext').value;
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+  renderDashboard();
+  saveAll();
+  closeLeadDetail();
+});
+document.getElementById('ldDelete').addEventListener('click', function(){
+  if(!confirm('Excluir esse lead definitivamente?')) return;
+  leads = leads.filter(function(x){ return x.id!==ldCurrentId; });
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+  renderDashboard();
+  saveAll();
+  closeLeadDetail();
 });
 
 
