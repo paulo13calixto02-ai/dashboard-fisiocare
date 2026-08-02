@@ -404,8 +404,14 @@ td.num input{text-align:right;}
           <button class="btn" id="btnAddLead">+ Novo lead</button>
         </div>
       </div>
-      <div style="margin-bottom:12px;">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
         <input type="text" id="leadSearchInput" placeholder="Buscar por nome ou telefone…" style="width:100%;max-width:320px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+        <select id="leadStatusFilterInput" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        <select id="leadOutcomeFilterInput" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
+          <option value="">Todos os resultados</option>
+          <option value="nao_fechou">Não fechou (perdido / não compareceu)</option>
+          <option value="fechou">Fechou (venda realizada)</option>
+        </select>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft);margin-bottom:12px;">
         <span><span style="display:inline-block;width:10px;height:10px;background:#4E8FD1;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Agendado</span>
@@ -1224,12 +1230,7 @@ document.getElementById('btnViewKanban').addEventListener('click', function(){ s
 function renderKanban(){
   const wrap = document.getElementById('kanbanWrap');
   const q = leadSearch.trim().toLowerCase();
-  let visible = leads.slice();
-  if(q){
-    visible = visible.filter(function(l){
-      return (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
-    });
-  }
+  let visible = leads.filter(function(l){ return passesLeadFilters(l, q); });
   const cols = getStatusList().map(function(status){
     const items = visible.filter(function(l){ return l.status===status; })
       .sort(function(a,b){ return daysInCurrentStatus(b)-daysInCurrentStatus(a); });
@@ -1321,12 +1322,7 @@ function parseCsvLine(line){
 }
 document.getElementById('btnExportLeadsCsv').addEventListener('click', function(){
   const q = leadSearch.trim().toLowerCase();
-  let rows = leads.slice();
-  if(q){
-    rows = rows.filter(function(l){
-      return (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
-    });
-  }
+  let rows = leads.filter(function(l){ return passesLeadFilters(l, q); });
   const lines = [CSV_HEADERS.join(',')];
   rows.forEach(function(l){
     lines.push(CSV_FIELD_MAP.map(function(f){ return csvEscape(l[f]); }).join(','));
@@ -1381,8 +1377,32 @@ document.getElementById('fileImportLeadsCsv').addEventListener('change', functio
   reader.readAsText(file, 'UTF-8');
 });
 
+let leadStatusFilter = '';
+let leadOutcomeFilter = '';
+function passesLeadFilters(l, q){
+  if(q){
+    const matches = (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
+    if(!matches) return false;
+  }
+  if(leadStatusFilter && l.status!==leadStatusFilter) return false;
+  if(leadOutcomeFilter==='fechou' && l.status!=='Venda realizada') return false;
+  if(leadOutcomeFilter==='nao_fechou' && !['Perdido','Não compareceu'].includes(l.status)) return false;
+  return true;
+}
+document.getElementById('leadStatusFilterInput').addEventListener('change', function(e){
+  leadStatusFilter = e.target.value;
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+});
+document.getElementById('leadOutcomeFilterInput').addEventListener('change', function(e){
+  leadOutcomeFilter = e.target.value;
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+});
 function renderLeadsTable(){
   renderStaleAlerts();
+  fillSelect(document.getElementById('leadStatusFilterInput'), getStatusList(), 'Todas as etapas');
+  document.getElementById('leadStatusFilterInput').value = leadStatusFilter;
   const tbody = document.querySelector('#leadsTable tbody');
   const q = leadSearch.trim().toLowerCase();
   const phoneCounts = {};
@@ -1390,14 +1410,9 @@ function renderLeadsTable(){
     const p = normalizePhone(l.telefone);
     if(p) phoneCounts[p] = (phoneCounts[p]||0)+1;
   });
-  let visible = leads.slice();
-  if(q){
-    visible = visible.filter(function(l){
-      return (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
-    });
-  }
+  let visible = leads.filter(function(l){ return passesLeadFilters(l, q); });
   if(!visible.length){
-    tbody.innerHTML = '<tr><td colspan="18" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para essa busca.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="18" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para esses filtros.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
     updateBulkBar();
     return;
   }
