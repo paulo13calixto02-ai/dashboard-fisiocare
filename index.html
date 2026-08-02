@@ -407,6 +407,12 @@ td.num input{text-align:right;}
       <div style="margin-bottom:12px;">
         <input type="text" id="leadSearchInput" placeholder="Buscar por nome ou telefone…" style="width:100%;max-width:320px;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;">
       </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft);margin-bottom:12px;">
+        <span><span style="display:inline-block;width:10px;height:10px;background:#4E8FD1;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Agendado</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#B47EDE;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Compareceu</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:#3D8361;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Venda realizada</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--amber);border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Parado há 3+ dias</span>
+      </div>
       <div id="bulkBar" style="display:none;align-items:center;gap:10px;flex-wrap:wrap;background:var(--teal-tint);border:1px solid var(--teal);border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12.5px;">
         <span id="bulkCount" style="font-weight:700;"></span>
         <select id="bulkStatus" style="border:1px solid var(--border);border-radius:7px;padding:5px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></select>
@@ -570,6 +576,7 @@ const STAGE_MAP = {"Novo lead":0,"Sem resposta":0,"Em atendimento":1,"Qualificad
 function stageOf(status){ return STAGE_MAP[status]!==undefined? STAGE_MAP[status] : 1; } // custom statuses count as "respondido"
 const QUALIDADE_LIST = ["A","B","C","Inválido"];
 const QUALIDADE_COLOR = {A:"#3D8361", B:"#C97A2B", C:"#B23A48", "Inválido":"#B7B2A2"};
+const MILESTONE_COLORS = {"Agendado":"#4E8FD1", "Compareceu":"#B47EDE", "Venda realizada":"#3D8361"};
 const PLATAFORMAS = ["Meta Ads","Google Ads","TikTok Ads","Outra"];
 
 const DEFAULT_CONFIG = {
@@ -1230,7 +1237,9 @@ function renderKanban(){
       const d = daysInCurrentStatus(l);
       const warn = !TERMINAL_STATUSES.includes(l.status) && d>=3;
       const retornoDue = l.data_retorno && daysSince(l.data_retorno)!==null && daysSince(l.data_retorno)>=0;
-      return '<div class="kanban-card" draggable="true" data-id="'+l.id+'">'+
+      const mColor = MILESTONE_COLORS[l.status];
+      const cardStyle = mColor? (' style="border-left:3px solid '+mColor+';"') : '';
+      return '<div class="kanban-card" draggable="true" data-id="'+l.id+'"'+cardStyle+'>'+
         (l.telefone? ('<a class="k-wa" href="https://wa.me/'+waDigits(l.telefone)+'" target="_blank" title="WhatsApp">💬</a>'):'')+
         '<a class="k-wa" href="#" data-kedit="'+l.id+'" title="Editar / histórico de contatos" style="margin-right:4px;">✏️</a>'+
         '<div class="k-name">'+(l.nome||'(sem nome)')+'</div>'+
@@ -1395,7 +1404,10 @@ function renderLeadsTable(){
   tbody.innerHTML = visible.slice().sort(function(a,b){ return (b.data_entrada||'').localeCompare(a.data_entrada||''); }).map(function(l){
     const isStale = !TERMINAL_STATUSES.includes(l.status) && daysInCurrentStatus(l)>=3;
     const isDup = normalizePhone(l.telefone) && phoneCounts[normalizePhone(l.telefone)]>1;
-    const rowStyle = isStale? ' style="border-left:3px solid var(--amber);"' : '';
+    const milestoneColor = MILESTONE_COLORS[l.status];
+    const rowStyle = isStale
+      ? ' style="border-left:3px solid var(--amber);"'
+      : (milestoneColor? ' style="border-left:3px solid '+milestoneColor+';background:'+milestoneColor+'14;"' : '');
     let alertsHtml = '';
     if(isStale) alertsHtml += '<span title="Parado há '+daysInCurrentStatus(l)+' dias sem avançar" style="margin-right:3px;">⏱️</span>';
     if(isDup) alertsHtml += '<span title="Telefone repetido em mais de um lead">👥</span>';
