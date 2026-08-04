@@ -256,7 +256,6 @@ td.num input{text-align:right;}
       <div class="config-field" style="margin-bottom:0;"><label>Status</label><select id="ldStatus" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
       <div class="config-field" style="margin-bottom:0;"><label>Qualidade</label><select id="ldQualidade" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
       <div class="config-field" style="margin-bottom:0;"><label>Data agendamento</label><input type="date" id="ldDataAgendamento" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
-      <div class="config-field" style="margin-bottom:0;"><label>Valor da venda</label><input type="number" id="ldValorVenda" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
       <div class="config-field" style="margin-bottom:0;"><label>Motivo de perda</label><select id="ldMotivoPerda" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
       <div class="config-field" style="margin-bottom:0;"><label>Responsável</label><select id="ldResponsavel" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select></div>
     </div>
@@ -264,14 +263,26 @@ td.num input{text-align:right;}
       <label>Observação</label>
       <textarea id="ldObservacao" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;min-height:56px;"></textarea>
     </div>
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px;align-items:end;">
-      <div class="config-field" style="margin-bottom:0;">
-        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ldConsultaPaga" style="width:auto;"> Consulta paga</label>
+
+    <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+    <h3 style="font-size:14px;margin-bottom:8px;">💰 Vendas (duas etapas — cada uma com sua própria data)</h3>
+    <div style="background:var(--surface-alt);border-radius:8px;padding:10px;margin-bottom:10px;">
+      <label style="display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:8px;"><input type="checkbox" id="ldConsultaPaga" style="width:auto;"> 1ª venda: Consulta paga</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Valor da consulta</label><input type="number" id="ldValorConsulta" placeholder="R$" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></div>
+        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Data do pagamento</label><input type="date" id="ldDataVendaConsulta" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></div>
       </div>
-      <div class="config-field" style="margin-bottom:0;"><label>Valor da consulta</label><input type="number" id="ldValorConsulta" placeholder="R$" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:7px 9px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></div>
-      <div class="config-field" style="margin-bottom:0;">
-        <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ldPausarLembretes" style="width:auto;"> Parar lembretes</label>
+    </div>
+    <div style="background:var(--surface-alt);border-radius:8px;padding:10px;margin-bottom:14px;">
+      <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">2ª venda: Plano / tratamento</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Valor do plano</label><input type="number" id="ldValorVenda" placeholder="R$" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></div>
+        <div><label style="font-size:11px;color:var(--ink-soft);display:block;margin-bottom:3px;">Data de fechamento</label><input type="date" id="ldDataVendaPlano" style="width:100%;border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--surface);color:var(--ink);font-size:12.5px;"></div>
       </div>
+      <div class="hint" style="margin-top:6px;">O faturamento do Dashboard usa essa data — não a data de entrada do lead — para contar em qual mês a venda entra.</div>
+    </div>
+    <div class="config-field" style="margin-bottom:14px;">
+      <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="ldPausarLembretes" style="width:auto;"> Parar lembretes</label>
     </div>
 
     <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
@@ -412,6 +423,8 @@ td.num input{text-align:right;}
           <option value="nao_fechou">Não fechou (perdido / não compareceu)</option>
           <option value="fechou">Fechou (venda realizada)</option>
         </select>
+        <select id="leadCriativoFilterInput" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
+        <select id="leadOrigemFilterInput" style="border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--surface-alt);color:var(--ink);font-family:inherit;font-size:13px;"></select>
       </div>
       <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--ink-soft);margin-bottom:12px;">
         <span><span style="display:inline-block;width:10px;height:10px;background:#4E8FD1;border-radius:2px;margin-right:5px;vertical-align:middle;"></span>Agendado</span>
@@ -430,7 +443,7 @@ td.num input{text-align:right;}
       </div>
       <div class="table-wrap" id="leadsTableWrap">
         <table id="leadsTable">
-          <thead><tr><th><input type="checkbox" id="bulkSelectAll"></th><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Retorno em</th><th>Valor venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
+          <thead><tr><th><input type="checkbox" id="bulkSelectAll"></th><th></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Procedimento</th><th>Origem</th><th>Campanha</th><th>Criativo</th><th>Status</th><th>Qualidade</th><th>Data agend.</th><th>Retorno em</th><th>Valor venda</th><th>Data da venda</th><th>Motivo perda</th><th>Responsável</th><th>Observação</th><th></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -625,6 +638,14 @@ function ensureLeadShape(l){
   if(l.consulta_paga===undefined) l.consulta_paga = false;
   if(l.valor_consulta===undefined) l.valor_consulta = '';
   if(l.lembretes_pausados===undefined) l.lembretes_pausados = false;
+  if(l.data_venda_plano===undefined){
+    // Migration: leads that already had a valor_venda but no closing date yet
+    // get a best-effort date (agendamento or entrada) so they don't vanish from monthly totals.
+    l.data_venda_plano = (Number(l.valor_venda)>0) ? (l.data_agendamento||l.data_entrada||'') : '';
+  }
+  if(l.data_venda_consulta===undefined){
+    l.data_venda_consulta = (l.consulta_paga && Number(l.valor_consulta)>0) ? (l.data_agendamento||l.data_entrada||'') : '';
+  }
   if(!Array.isArray(l.status_history) || !l.status_history.length){
     l.status_history = [{status:l.status||'Novo lead', date:(l.data_entrada||new Date().toISOString().slice(0,10))}];
   }
@@ -801,6 +822,17 @@ function getFilteredInvest(){
     return true;
   });
 }
+// Same non-date filters as getFilteredLeads, but the month filter checks a chosen date field
+// (e.g. data_venda_plano) instead of data_entrada — so revenue lands in the month it actually closed.
+function getLeadsFilteredByDateField(dateField){
+  return leads.filter(function(l){
+    if(filters.mes && monthOf(l[dateField])!==filters.mes) return false;
+    if(filters.procedimento && l.procedimento!==filters.procedimento) return false;
+    if(filters.campanha && l.campanha!==filters.campanha) return false;
+    if(filters.responsavel && l.responsavel!==filters.responsavel) return false;
+    return true;
+  });
+}
 
 function renderDashboard(){
   refreshFilterOptions();
@@ -809,13 +841,19 @@ function renderDashboard(){
   const validLeads = fl.filter(function(l){ return stageOf(l.status)!==-1; });
 
   const totalInvest = fi.reduce(function(s,i){ return s+(Number(i.investimento)||0); },0);
-  const vendas = fl.filter(function(l){ return l.status==='Venda realizada'; });
+  const vendas = getLeadsFilteredByDateField('data_venda_plano').filter(function(l){ return l.status==='Venda realizada' && l.data_venda_plano; });
   const faturamento = vendas.reduce(function(s,l){ return s+(Number(l.valor_venda)||0); },0);
+  const consultasPagas = getLeadsFilteredByDateField('data_venda_consulta').filter(function(l){ return l.consulta_paga && l.data_venda_consulta; });
+  const valorConsultas = consultasPagas.reduce(function(s,l){ return s+(Number(l.valor_consulta)||0); },0);
   let metaFat;
   if(filters.mes){
     metaFat = getMetaForMonth(filters.mes);
   }else{
-    const monthsPresent = Array.from(new Set([].concat(fl.map(function(l){ return monthOf(l.data_entrada); }), fi.map(function(i){ return monthOf(i.inicio); })).filter(Boolean)));
+    const monthsPresent = Array.from(new Set([].concat(
+      fl.map(function(l){ return monthOf(l.data_entrada); }),
+      fi.map(function(i){ return monthOf(i.inicio); }),
+      vendas.map(function(l){ return monthOf(l.data_venda_plano); })
+    ).filter(Boolean)));
     metaFat = monthsPresent.length? monthsPresent.reduce(function(s,m){ return s+getMetaForMonth(m); },0) : getMetaForMonth('');
   }
   const metaPct = metaFat? (faturamento/metaFat*100):0;
@@ -824,8 +862,6 @@ function renderDashboard(){
   const roas = totalInvest? (faturamento/totalInvest):0;
   const agendamentos = validLeads.filter(function(l){ return stageOf(l.status)>=3; }).length;
   const comparecimentos = validLeads.filter(function(l){ return stageOf(l.status)>=4; }).length;
-  const consultasPagas = fl.filter(function(l){ return l.consulta_paga; });
-  const valorConsultas = consultasPagas.reduce(function(s,l){ return s+(Number(l.valor_consulta)||0); },0);
 
   const kpis = [
     {label: filters.mes? 'Meta do mês' : 'Meta de faturamento', value: fmtMoney(metaFat)},
@@ -917,7 +953,7 @@ function renderDashboard(){
       const crInvest = fi.filter(function(i){ return i.criativo===cr; }).reduce(function(s,i){ return s+(Number(i.investimento)||0); },0);
       const crAB = crLeads.filter(function(l){ return l.qualidade==='A'||l.qualidade==='B'; }).length;
       const crAgend = crLeads.filter(function(l){ return stageOf(l.status)>=3; }).length;
-      const crVendas = crLeads.filter(function(l){ return l.status==='Venda realizada'; });
+      const crVendas = vendas.filter(function(l){ return l.criativo===cr; });
       const crFat = crVendas.reduce(function(s,l){ return s+(Number(l.valor_venda)||0); },0);
       const crCpl = crLeads.length? crInvest/crLeads.length : 0;
       const crRoas = crInvest? crFat/crInvest : 0;
@@ -1015,7 +1051,13 @@ function renderEvolution(){
     const w = weekStart(l.data_entrada); if(!w) return;
     if(!weeks[w]) weeks[w] = {leads:0, vendas:0, faturamento:0, investimento:0};
     weeks[w].leads++;
-    if(l.status==='Venda realizada'){ weeks[w].vendas++; weeks[w].faturamento += Number(l.valor_venda)||0; }
+  });
+  leadsEv.forEach(function(l){
+    if(l.status!=='Venda realizada' || !l.data_venda_plano) return;
+    const w = weekStart(l.data_venda_plano); if(!w) return;
+    if(!weeks[w]) weeks[w] = {leads:0, vendas:0, faturamento:0, investimento:0};
+    weeks[w].vendas++;
+    weeks[w].faturamento += Number(l.valor_venda)||0;
   });
   investEv.forEach(function(i){
     const w = weekStart(i.inicio); if(!w) return;
@@ -1297,8 +1339,8 @@ document.getElementById('leadSearchInput').addEventListener('input', function(e)
 });
 
 /* CSV export/import for leads */
-const CSV_HEADERS = ['Data entrada','Nome','Telefone','Procedimento','Origem','Campanha','Criativo','Status','Qualidade','Data agendamento','Retorno em','Valor venda','Motivo perda','Responsável','Observação'];
-const CSV_FIELD_MAP = ['data_entrada','nome','telefone','procedimento','origem','campanha','criativo','status','qualidade','data_agendamento','data_retorno','valor_venda','motivo_perda','responsavel','observacao'];
+const CSV_HEADERS = ['Data entrada','Nome','Telefone','Procedimento','Origem','Campanha','Criativo','Status','Qualidade','Data agendamento','Retorno em','Valor venda','Data fechamento plano','Valor consulta','Data pagamento consulta','Motivo perda','Responsável','Observação'];
+const CSV_FIELD_MAP = ['data_entrada','nome','telefone','procedimento','origem','campanha','criativo','status','qualidade','data_agendamento','data_retorno','valor_venda','data_venda_plano','valor_consulta','data_venda_consulta','motivo_perda','responsavel','observacao'];
 function csvEscape(v){
   v = (v===undefined||v===null)? '' : String(v);
   if(/[",\n;]/.test(v)) return '"'+v.replace(/"/g,'""')+'"';
@@ -1379,6 +1421,8 @@ document.getElementById('fileImportLeadsCsv').addEventListener('change', functio
 
 let leadStatusFilter = '';
 let leadOutcomeFilter = '';
+let leadCriativoFilter = '';
+let leadOrigemFilter = '';
 function passesLeadFilters(l, q){
   if(q){
     const matches = (l.nome||'').toLowerCase().includes(q) || (q.replace(/\D/g,'') && normalizePhone(l.telefone).includes(q.replace(/\D/g,''))) || (l.telefone||'').toLowerCase().includes(q);
@@ -1387,6 +1431,8 @@ function passesLeadFilters(l, q){
   if(leadStatusFilter && l.status!==leadStatusFilter) return false;
   if(leadOutcomeFilter==='fechou' && l.status!=='Venda realizada') return false;
   if(leadOutcomeFilter==='nao_fechou' && !['Perdido','Não compareceu'].includes(l.status)) return false;
+  if(leadCriativoFilter && l.criativo!==leadCriativoFilter) return false;
+  if(leadOrigemFilter && l.origem!==leadOrigemFilter) return false;
   return true;
 }
 document.getElementById('leadStatusFilterInput').addEventListener('change', function(e){
@@ -1399,10 +1445,24 @@ document.getElementById('leadOutcomeFilterInput').addEventListener('change', fun
   renderLeadsTable();
   if(leadView==='kanban') renderKanban();
 });
+document.getElementById('leadCriativoFilterInput').addEventListener('change', function(e){
+  leadCriativoFilter = e.target.value;
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+});
+document.getElementById('leadOrigemFilterInput').addEventListener('change', function(e){
+  leadOrigemFilter = e.target.value;
+  renderLeadsTable();
+  if(leadView==='kanban') renderKanban();
+});
 function renderLeadsTable(){
   renderStaleAlerts();
   fillSelect(document.getElementById('leadStatusFilterInput'), getStatusList(), 'Todas as etapas');
   document.getElementById('leadStatusFilterInput').value = leadStatusFilter;
+  fillSelect(document.getElementById('leadCriativoFilterInput'), config.criativos, 'Todos os criativos');
+  document.getElementById('leadCriativoFilterInput').value = leadCriativoFilter;
+  fillSelect(document.getElementById('leadOrigemFilterInput'), config.origens, 'Todas as origens');
+  document.getElementById('leadOrigemFilterInput').value = leadOrigemFilter;
   const tbody = document.querySelector('#leadsTable tbody');
   const q = leadSearch.trim().toLowerCase();
   const phoneCounts = {};
@@ -1412,7 +1472,7 @@ function renderLeadsTable(){
   });
   let visible = leads.filter(function(l){ return passesLeadFilters(l, q); });
   if(!visible.length){
-    tbody.innerHTML = '<tr><td colspan="18" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para esses filtros.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="19" class="empty-note">'+(leads.length? 'Nenhum lead encontrado para esses filtros.' : 'Nenhum lead cadastrado. Clique em "+ Novo lead" para começar.')+'</td></tr>';
     updateBulkBar();
     return;
   }
@@ -1441,6 +1501,7 @@ function renderLeadsTable(){
       '<td><input type="date" data-f="data_agendamento" value="'+(l.data_agendamento||'')+'"></td>'+
       '<td><input type="date" data-f="data_retorno" value="'+(l.data_retorno||'')+'"></td>'+
       '<td class="num"><input type="number" data-f="valor_venda" value="'+(l.valor_venda||'')+'" placeholder="R$"></td>'+
+      '<td><input type="date" data-f="data_venda_plano" value="'+(l.data_venda_plano||'')+'"></td>'+
       '<td><select data-f="motivo_perda"><option value="">—</option>'+optionsHtml(config.motivos_perda,l.motivo_perda)+'</select></td>'+
       '<td><select data-f="responsavel"><option value="">—</option>'+optionsHtml(config.responsaveis,l.responsavel)+'</select></td>'+
       '<td><input type="text" data-f="observacao" value="'+(l.observacao||'').replace(/"/g,'&quot;')+'" placeholder="Anotação livre" style="min-width:140px;"></td>'+
@@ -1461,6 +1522,9 @@ function onLeadCellChange(e){
   const lead = leads.find(function(l){ return l.id===id; }); if(!lead) return;
   if(field==='status'){ setLeadStatus(lead, e.target.value); }
   else{ lead[field] = e.target.value; }
+  if(field==='valor_venda' && e.target.value && !lead.data_venda_plano){
+    lead.data_venda_plano = new Date().toISOString().slice(0,10);
+  }
   saveAll();
 }
 document.querySelector('#leadsTable tbody').addEventListener('click', function(e){
@@ -1541,12 +1605,14 @@ function openLeadDetail(id){
   fillSelect(document.getElementById('ldQualidade'), QUALIDADE_LIST, '—'); document.getElementById('ldQualidade').value = l.qualidade||'';
   document.getElementById('ldDataAgendamento').value = l.data_agendamento||'';
   document.getElementById('ldValorVenda').value = l.valor_venda||'';
+  document.getElementById('ldDataVendaPlano').value = l.data_venda_plano||'';
   fillSelect(document.getElementById('ldMotivoPerda'), config.motivos_perda, '—'); document.getElementById('ldMotivoPerda').value = l.motivo_perda||'';
   fillSelect(document.getElementById('ldResponsavel'), config.responsaveis, '—'); document.getElementById('ldResponsavel').value = l.responsavel||'';
   document.getElementById('ldObservacao').value = l.observacao||'';
   document.getElementById('ldConsultaPaga').checked = !!l.consulta_paga;
   document.getElementById('ldPausarLembretes').checked = !!l.lembretes_pausados;
   document.getElementById('ldValorConsulta').value = l.valor_consulta||'';
+  document.getElementById('ldDataVendaConsulta').value = l.data_venda_consulta||'';
   document.getElementById('ldCallNext').value = l.data_retorno||'';
   document.getElementById('ldCallNote').value = '';
   renderCallLog(l);
@@ -1611,6 +1677,14 @@ document.getElementById('ldCallAdd').addEventListener('click', function(){
   saveAll();
   renderStaleAlerts();
 });
+document.getElementById('ldValorVenda').addEventListener('input', function(e){
+  const dateField = document.getElementById('ldDataVendaPlano');
+  if(e.target.value && !dateField.value) dateField.value = new Date().toISOString().slice(0,10);
+});
+document.getElementById('ldValorConsulta').addEventListener('input', function(e){
+  const dateField = document.getElementById('ldDataVendaConsulta');
+  if(e.target.value && !dateField.value) dateField.value = new Date().toISOString().slice(0,10);
+});
 document.getElementById('ldSave').addEventListener('click', function(){
   const l = leads.find(function(x){ return x.id===ldCurrentId; }); if(!l) return;
   l.data_entrada = document.getElementById('ldDataEntrada').value;
@@ -1625,12 +1699,14 @@ document.getElementById('ldSave').addEventListener('click', function(){
   l.qualidade = document.getElementById('ldQualidade').value;
   l.data_agendamento = document.getElementById('ldDataAgendamento').value;
   l.valor_venda = document.getElementById('ldValorVenda').value;
+  l.data_venda_plano = document.getElementById('ldDataVendaPlano').value;
   l.motivo_perda = document.getElementById('ldMotivoPerda').value;
   l.responsavel = document.getElementById('ldResponsavel').value;
   l.observacao = document.getElementById('ldObservacao').value.trim();
   l.consulta_paga = document.getElementById('ldConsultaPaga').checked;
   l.lembretes_pausados = document.getElementById('ldPausarLembretes').checked;
   l.valor_consulta = document.getElementById('ldValorConsulta').value;
+  l.data_venda_consulta = document.getElementById('ldDataVendaConsulta').value;
   l.data_retorno = document.getElementById('ldCallNext').value;
   renderLeadsTable();
   if(leadView==='kanban') renderKanban();
@@ -1661,7 +1737,7 @@ function renderClientes(){
   });
   let clientes = Object.values(groups).map(function(g){
     const total = g.compras.reduce(function(s,c){ return s+(Number(c.valor_venda)||0); },0);
-    const datas = g.compras.map(function(c){ return c.data_agendamento||c.data_entrada; }).filter(Boolean).sort();
+    const datas = g.compras.map(function(c){ return c.data_venda_plano||c.data_agendamento||c.data_entrada; }).filter(Boolean).sort();
     const procs = Array.from(new Set(g.compras.map(function(c){ return c.procedimento; }).filter(Boolean)));
     return {
       nome: g.nome || '(sem nome)',
