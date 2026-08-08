@@ -670,6 +670,15 @@ function waDigits(phone){
   return d;
 }
 function normalizePhone(phone){ return (phone||'').replace(/\D/g,''); }
+function fixShortYear(dateStr){
+  if(!dateStr) return dateStr;
+  const parts = dateStr.split('-');
+  if(parts.length!==3) return dateStr;
+  let year = parseInt(parts[0],10);
+  if(isNaN(year)) return dateStr;
+  if(year<1000) year += 2000;
+  return String(year).padStart(4,'0')+'-'+parts[1]+'-'+parts[2];
+}
 function fmtMoney(v){ v=Number(v)||0; return v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}); }
 function fmtNum(v,d){ d=d||0; v=Number(v)||0; return v.toLocaleString('pt-BR',{maximumFractionDigits:d,minimumFractionDigits:d}); }
 function fmtPct(v){ if(!isFinite(v)) return '—'; return v.toFixed(1).replace('.',',')+'%'; }
@@ -709,6 +718,21 @@ async function loadAll(){
     DEFAULT_CONFIG.origens_sem_custo.forEach(function(o){ if(!config.origens.includes(o)) config.origens.push(o); });
   }
   leads.forEach(function(l){ ensureLeadShape(l); });
+  const LEAD_DATE_FIELDS = ['data_entrada','data_agendamento','data_retorno','data_venda_plano','data_venda_consulta'];
+  let anyDateFixed = false;
+  leads.forEach(function(l){
+    LEAD_DATE_FIELDS.forEach(function(f){ if(l[f]){ const fixed=fixShortYear(l[f]); if(fixed!==l[f]){ l[f]=fixed; anyDateFixed=true; } } });
+    if(Array.isArray(l.status_history)) l.status_history.forEach(function(h){ if(h.date){ const fixed=fixShortYear(h.date); if(fixed!==h.date){ h.date=fixed; anyDateFixed=true; } } });
+    if(Array.isArray(l.contatos)) l.contatos.forEach(function(c){
+      if(c.data){ const fixed=fixShortYear(c.data); if(fixed!==c.data){ c.data=fixed; anyDateFixed=true; } }
+      if(c.proxima){ const fixed=fixShortYear(c.proxima); if(fixed!==c.proxima){ c.proxima=fixed; anyDateFixed=true; } }
+    });
+  });
+  invest.forEach(function(i){
+    if(i.inicio){ const fixed=fixShortYear(i.inicio); if(fixed!==i.inicio){ i.inicio=fixed; anyDateFixed=true; } }
+    if(i.fim){ const fixed=fixShortYear(i.fim); if(fixed!==i.fim){ i.fim=fixed; anyDateFixed=true; } }
+  });
+  if(anyDateFixed && ok) saveAll();
   const banner = document.getElementById('connBanner');
   if(ok){
     banner.innerHTML = '';
@@ -769,7 +793,8 @@ function getAllMonths(){
   const yearsInData = Array.from(new Set([].concat(
     leads.map(function(l){ return monthOf(l.data_entrada); }),
     invest.map(function(i){ return monthOf(i.inicio); })
-  ).filter(Boolean).map(function(m){ return m.slice(0,4); })));
+  ).filter(Boolean).map(function(m){ return m.slice(0,4); })
+   .filter(function(y){ const n=parseInt(y,10); return n>=2000 && n<=2100; })));
   const currentYear = String(new Date().getFullYear());
   const years = Array.from(new Set(yearsInData.concat([currentYear]))).sort();
   const months = [];
@@ -1521,9 +1546,14 @@ function onLeadCellChange(e){
   const id = tr.dataset.id;
   const field = e.target.dataset.f; if(!field) return;
   const lead = leads.find(function(l){ return l.id===id; }); if(!lead) return;
-  if(field==='status'){ setLeadStatus(lead, e.target.value); }
-  else{ lead[field] = e.target.value; }
-  if(field==='valor_venda' && e.target.value && !lead.data_venda_plano){
+  let value = e.target.value;
+  if(e.target.type==='date' && value){
+    value = fixShortYear(value);
+    if(value!==e.target.value) e.target.value = value;
+  }
+  if(field==='status'){ setLeadStatus(lead, value); }
+  else{ lead[field] = value; }
+  if(field==='valor_venda' && value && !lead.data_venda_plano){
     lead.data_venda_plano = new Date().toISOString().slice(0,10);
   }
   saveAll();
@@ -1800,7 +1830,12 @@ function onInvestCellChange(e){
   const id = tr.dataset.id;
   const field = e.target.dataset.f; if(!field) return;
   const row = invest.find(function(i){ return i.id===id; }); if(!row) return;
-  row[field] = e.target.value;
+  let value = e.target.value;
+  if(e.target.type==='date' && value){
+    value = fixShortYear(value);
+    if(value!==e.target.value) e.target.value = value;
+  }
+  row[field] = value;
   saveAll();
 }
 document.querySelector('#investTable tbody').addEventListener('click', function(e){
